@@ -4978,7 +4978,9 @@
             "skip-back",
             "skip-forward",
             "trophy",
-            "flame"
+            "flame",
+            "star",
+            "lock"
           ],
           "default": "sparkles"
         },
