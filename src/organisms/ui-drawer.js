@@ -178,7 +178,9 @@ export class UiDrawer extends HTMLElement {
     });
 
     this.#dialog.addEventListener('click', (event) => {
-      if (!this.#sheet.contains(event.target)) {
+      // Slotted content lives outside the shadow tree, so `contains` misses it; the composed
+      // path includes the panel for every click inside it, slotted or not.
+      if (!event.composedPath().includes(this.#sheet)) {
         this.close('backdrop');
       }
     });
