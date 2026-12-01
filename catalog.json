@@ -4932,7 +4932,7 @@
       "tier": "atoms",
       "module": "src/atoms/ui-icon.js",
       "className": "UiIcon",
-      "description": "Vector icon Atom rendering 33 built-in SVG glyphs with decorative or labelled ARIA semantics.",
+      "description": "Vector icon Atom rendering 41 built-in SVG glyphs with decorative or labelled ARIA semantics.",
       "composes": [],
       "attributes": {
         "name": {
@@ -4970,7 +4970,15 @@
             "chevron-up",
             "eye",
             "eye-off",
-            "sidebar"
+            "sidebar",
+            "book",
+            "volume",
+            "play",
+            "pause",
+            "skip-back",
+            "skip-forward",
+            "trophy",
+            "flame"
           ],
           "default": "sparkles"
         },
