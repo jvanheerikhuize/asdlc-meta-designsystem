@@ -4980,7 +4980,11 @@
             "trophy",
             "flame",
             "star",
-            "lock"
+            "lock",
+            "swap",
+            "repeat",
+            "maximize",
+            "mountain"
           ],
           "default": "sparkles"
         },
