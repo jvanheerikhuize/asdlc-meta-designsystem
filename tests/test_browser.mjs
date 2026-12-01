@@ -525,6 +525,43 @@ async function main() {
       counts: { modal: 1, docked: 1, sheet: 1, toast: 1, popover: 1 }, open: false, focus: true, label: 'Layers', heads: [false, true],
     });
 
+    // 4e. A sheet Drawer stays open while its slotted content is used; only the backdrop closes it (REQ-0005, FCT-0014)
+    const sheetClicks = await cdp.eval(`(async () => {
+      const wait = () => new Promise((r) => setTimeout(r, 150));
+      const box = document.createElement('div');
+      box.innerHTML = '<ui-drawer title="Person" mode="modal"><ui-field label="Name"></ui-field><ui-checkbox>Phone</ui-checkbox>'
+        + '<ui-button>Add</ui-button><p>plain text</p><ui-button slot="footer">Save</ui-button></ui-drawer>';
+      document.body.append(box);
+      const drawer = box.firstElementChild;
+      let closes = 0;
+      drawer.addEventListener('ui-close', () => { closes += 1; });
+      drawer.setAttribute('open', '');
+      await wait();
+      const deep = (host, sel) => { const q = [host]; while (q.length) { const n = q.shift(); const hit = n.querySelector?.(sel); if (hit) return hit; for (const el of n.querySelectorAll?.('*') || []) if (el.shadowRoot) q.push(el.shadowRoot); if (n.shadowRoot) q.push(n.shadowRoot); } return null; };
+      const targets = {
+        field: deep(drawer.querySelector('ui-field'), 'input'),
+        checkbox: deep(drawer.querySelector('ui-checkbox'), 'input'),
+        button: drawer.querySelector('ui-button').shadowRoot.querySelector('button'),
+        text: drawer.querySelector('p'),
+        footer: drawer.querySelector('[slot=footer]').shadowRoot.querySelector('button'),
+      };
+      const stayed = {};
+      for (const [name, el] of Object.entries(targets)) {
+        el.click();
+        await wait();
+        stayed[name] = drawer.hasAttribute('open');
+      }
+      const dialog = drawer.shadowRoot.querySelector('dialog');
+      dialog.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true, clientX: 2, clientY: 2 }));
+      await wait();
+      const result = { stayed, closedByBackdrop: !drawer.hasAttribute('open'), closes };
+      box.remove();
+      return result;
+    })()`);
+    assert.deepEqual(sheetClicks, {
+      stayed: { field: true, checkbox: true, button: true, text: true, footer: true }, closedByBackdrop: true, closes: 1,
+    });
+
     // 5a. The catalog is built up by tier, with links between relatives (REQ-0006)
     const tiersCheck = await cdp.eval(`(async () => {
       const wait = () => new Promise((r) => setTimeout(r, 100));
