@@ -77,6 +77,10 @@ export { UiTabs } from './molecules/ui-tabs.js';
 export { UiPanelHeader } from './molecules/ui-panel-header.js';
 export { UiEmptyState } from './molecules/ui-empty-state.js';
 export { UiThemeToggle } from './molecules/ui-theme-toggle.js';
+export { UiArticle } from './molecules/ui-article.js';
+export { UiComicStrip } from './molecules/ui-comic-strip.js';
+export { UiDateStepper } from './molecules/ui-date-stepper.js';
+export { UiVerdict } from './molecules/ui-verdict.js';
 
 export { UiNavbar } from './organisms/ui-navbar.js';
 export { UiModal } from './organisms/ui-modal.js';
@@ -175,6 +179,10 @@ export const MOLECULES = [
   'ui-panel-header',
   'ui-empty-state',
   'ui-theme-toggle',
+  'ui-article',
+  'ui-comic-strip',
+  'ui-date-stepper',
+  'ui-verdict',
 ];
 
 export const ORGANISMS = [

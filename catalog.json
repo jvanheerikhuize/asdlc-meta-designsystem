@@ -85,6 +85,10 @@
     "UiPanelHeader",
     "UiEmptyState",
     "UiThemeToggle",
+    "UiArticle",
+    "UiComicStrip",
+    "UiDateStepper",
+    "UiVerdict",
     "UiNavbar",
     "UiModal",
     "UiCatalogGrid",
@@ -254,8 +258,11 @@
       "path": "src/molecules/",
       "shared": true,
       "members": [
+        "ui-article",
         "ui-callout",
         "ui-code-block",
+        "ui-comic-strip",
+        "ui-date-stepper",
         "ui-empty-state",
         "ui-field",
         "ui-media-card",
@@ -264,7 +271,8 @@
         "ui-stat-tile",
         "ui-tabs",
         "ui-theme-toggle",
-        "ui-toolbar"
+        "ui-toolbar",
+        "ui-verdict"
       ]
     },
     {
@@ -2421,7 +2429,7 @@
       },
       {
         "name": "--font-serif",
-        "value": "ui-serif, Georgia, Cambria, 'Times New Roman', serif",
+        "value": "'Newsreader', ui-serif, Georgia, Cambria, 'Times New Roman', serif",
         "role": "Long-form serif stack"
       },
       {
@@ -2631,8 +2639,28 @@
       },
       {
         "name": "--type-quote",
-        "value": "400 1.125rem/1.625 ui-serif, Georgia, Cambria, 'Times New Roman', serif",
+        "value": "400 1.125rem/1.625 'Newsreader', ui-serif, Georgia, Cambria, 'Times New Roman', serif",
         "role": "Quotation"
+      },
+      {
+        "name": "--type-article-headline",
+        "value": "700 clamp(1.75rem, 1.3rem + 2.2vw, 3rem)/1.2 'Newsreader', ui-serif, Georgia, Cambria, 'Times New Roman', serif",
+        "role": "Article headline, lead size"
+      },
+      {
+        "name": "--type-article-title",
+        "value": "700 1.375rem/1.15 'Newsreader', ui-serif, Georgia, Cambria, 'Times New Roman', serif",
+        "role": "Article headline, standard size"
+      },
+      {
+        "name": "--type-article-deck",
+        "value": "400 clamp(1.125rem, 1rem + 0.6vw, 1.375rem)/1.5 'Newsreader', ui-serif, Georgia, Cambria, 'Times New Roman', serif",
+        "role": "Article deck under the headline"
+      },
+      {
+        "name": "--type-article-body",
+        "value": "400 1.125rem/1.625 'Newsreader', ui-serif, Georgia, Cambria, 'Times New Roman', serif",
+        "role": "Article body text for long reading"
       }
     ],
     "spacing": [
@@ -4984,7 +5012,13 @@
             "swap",
             "repeat",
             "maximize",
-            "mountain"
+            "mountain",
+            "home",
+            "newspaper",
+            "inbox",
+            "list",
+            "thumbs-up",
+            "thumbs-down"
           ],
           "default": "sparkles"
         },
@@ -6867,6 +6901,74 @@
       "textOnly": true
     },
     {
+      "tag": "ui-article",
+      "tier": "molecules",
+      "module": "src/molecules/ui-article.js",
+      "className": "UiArticle",
+      "description": "Article Molecule: kicker, headline, deck and byline as one block in serif reading type, with the body in the default slot. Lead, standard and compact sizes.",
+      "composes": [
+        "ui-heading",
+        "ui-link",
+        "ui-text"
+      ],
+      "attributes": {
+        "kicker": {
+          "type": "string"
+        },
+        "headline": {
+          "type": "string"
+        },
+        "href": {
+          "type": "string"
+        },
+        "target": {
+          "type": "string"
+        },
+        "deck": {
+          "type": "string"
+        },
+        "byline": {
+          "type": "string"
+        },
+        "size": {
+          "type": "enum",
+          "values": [
+            "lead",
+            "standard",
+            "compact"
+          ],
+          "default": "standard"
+        },
+        "level": {
+          "type": "enum",
+          "values": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5",
+            "6"
+          ],
+          "default": "3 (2 for lead)"
+        }
+      },
+      "slots": [
+        "default",
+        "media"
+      ],
+      "events": [],
+      "parts": [
+        "article",
+        "kicker",
+        "headline",
+        "deck",
+        "byline",
+        "body"
+      ],
+      "accessibility": "Native <article> with a real heading at the given level; the headline is a link only when href is set, and a link with a target gets rel=\"noopener noreferrer\".",
+      "example": "<ui-article size=\"lead\" kicker=\"Workspace\" headline=\"The dashboard opens on the briefing\" deck=\"Two minutes of cards, then the paper.\" byline=\"Claude · agentic-workspace\"><p>Body text.</p></ui-article>"
+    },
+    {
       "tag": "ui-callout",
       "tier": "molecules",
       "module": "src/molecules/ui-callout.js",
@@ -6970,6 +7072,128 @@
       ],
       "accessibility": "Provides accessible Copy button with aria-label and visual confirmation state.",
       "example": "<ui-code-block language=\"html\">&lt;ui-badge&gt;active&lt;/ui-badge&gt;</ui-code-block>"
+    },
+    {
+      "tag": "ui-comic-strip",
+      "tier": "molecules",
+      "module": "src/molecules/ui-comic-strip.js",
+      "className": "UiComicStrip",
+      "description": "Comic strip Molecule: one image of several panels with a caption under each panel. On a narrow screen two panels fill the width and the strip scrolls sideways; compact hides the captions.",
+      "composes": [
+        "ui-image",
+        "ui-scroll",
+        "ui-text"
+      ],
+      "attributes": {
+        "src": {
+          "type": "string"
+        },
+        "alt": {
+          "type": "string"
+        },
+        "heading": {
+          "type": "string"
+        },
+        "panels": {
+          "type": "number",
+          "default": 4
+        },
+        "loading": {
+          "type": "enum",
+          "values": [
+            "lazy",
+            "eager"
+          ],
+          "default": "lazy"
+        },
+        "compact": {
+          "type": "boolean"
+        }
+      },
+      "slots": [
+        "caption",
+        "actions"
+      ],
+      "events": [],
+      "parts": [
+        "strip",
+        "track",
+        "frame",
+        "image",
+        "captions",
+        "caption"
+      ],
+      "accessibility": "A <figure> with a <figcaption>; the image needs alt text that carries the panels' words, and the sideways scroll area is a labelled keyboard stop only while it overflows.",
+      "example": "<ui-comic-strip src=\"strip.jpg\" alt=\"Four panels: ...\" heading=\"Up Next\"><span slot=\"caption\">One</span><span slot=\"caption\">Two</span><span slot=\"caption\">Three</span><span slot=\"caption\">Four</span><ui-verdict slot=\"actions\"></ui-verdict></ui-comic-strip>"
+    },
+    {
+      "tag": "ui-date-stepper",
+      "tier": "molecules",
+      "module": "src/molecules/ui-date-stepper.js",
+      "className": "UiDateStepper",
+      "description": "Date stepper Molecule: earlier, the date with its age spelled out, later. Steps through the listed dates, or day by day between min and max.",
+      "composes": [
+        "ui-button",
+        "ui-icon",
+        "ui-text"
+      ],
+      "attributes": {
+        "value": {
+          "type": "string",
+          "format": "YYYY-MM-DD"
+        },
+        "dates": {
+          "type": "string",
+          "format": "space-separated YYYY-MM-DD"
+        },
+        "min": {
+          "type": "string"
+        },
+        "max": {
+          "type": "string"
+        },
+        "locale": {
+          "type": "string"
+        },
+        "hint": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string",
+          "default": "Date"
+        },
+        "earlier-label": {
+          "type": "string",
+          "default": "Earlier"
+        },
+        "later-label": {
+          "type": "string",
+          "default": "Later"
+        },
+        "disabled": {
+          "type": "boolean"
+        }
+      },
+      "slots": [],
+      "events": [
+        {
+          "name": "ui-change",
+          "detail": {
+            "value": "string"
+          },
+          "bubbles": true,
+          "composed": true
+        }
+      ],
+      "parts": [
+        "stepper",
+        "earlier",
+        "date",
+        "hint",
+        "later"
+      ],
+      "accessibility": "A labelled group; both buttons have names and are disabled at the ends; the date and its age are announced politely when they change.",
+      "example": "<ui-date-stepper value=\"2026-12-13\" dates=\"2026-12-11 2026-12-12 2026-12-13\" locale=\"en-GB\" label=\"Edition\"></ui-date-stepper>"
     },
     {
       "tag": "ui-empty-state",
@@ -7465,6 +7689,76 @@
       ],
       "accessibility": "Exposes role='toolbar' with native focusgroup='toolbar wrap' plus automatic roving tabindex fallback (ArrowLeft/Right, ArrowUp/Down when vertical, Home, End).",
       "example": "<ui-toolbar variant=\"floating\" aria-label=\"Map tools\"><ui-button variant=\"ghost\" size=\"sm\" aria-label=\"Undo\"><ui-icon name=\"undo\"></ui-icon></ui-button><ui-button variant=\"ghost\" size=\"sm\" aria-label=\"Redo\"><ui-icon name=\"redo\"></ui-icon></ui-button></ui-toolbar>"
+    },
+    {
+      "tag": "ui-verdict",
+      "tier": "molecules",
+      "module": "src/molecules/ui-verdict.js",
+      "className": "UiVerdict",
+      "description": "Verdict Molecule: like or dislike in one tap, then an optional reason. Tapping the chosen side again clears it. It reports the verdict; the page stores it.",
+      "composes": [
+        "ui-button",
+        "ui-icon",
+        "ui-input",
+        "ui-text"
+      ],
+      "attributes": {
+        "value": {
+          "type": "enum",
+          "values": [
+            "",
+            "like",
+            "dislike"
+          ],
+          "default": ""
+        },
+        "reason": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string",
+          "default": "Your verdict"
+        },
+        "like-label": {
+          "type": "string",
+          "default": "I like this"
+        },
+        "dislike-label": {
+          "type": "string",
+          "default": "Not for me"
+        },
+        "placeholder": {
+          "type": "string",
+          "default": "Why? (optional)"
+        },
+        "saved-label": {
+          "type": "string",
+          "default": "Noted"
+        },
+        "disabled": {
+          "type": "boolean"
+        }
+      },
+      "slots": [],
+      "events": [
+        {
+          "name": "ui-verdict",
+          "detail": {
+            "value": "string",
+            "reason": "string"
+          },
+          "bubbles": true,
+          "composed": true
+        }
+      ],
+      "parts": [
+        "verdict",
+        "like",
+        "dislike",
+        "reason"
+      ],
+      "accessibility": "A labelled group of two toggle buttons with aria-pressed; the reason field appears after a choice and takes focus; the confirmation is announced politely.",
+      "example": "<ui-verdict label=\"Your verdict on the strip\"></ui-verdict>"
     },
     {
       "tag": "ui-catalog-grid",
