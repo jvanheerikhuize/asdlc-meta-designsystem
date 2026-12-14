@@ -552,7 +552,7 @@
   --gradient-data-div: linear-gradient(90deg, var(--color-data-div-neg-strong), var(--color-data-div-mid), var(--color-data-div-pos-strong));
 
   /* Typography */
-  --font-serif: ui-serif, Georgia, Cambria, 'Times New Roman', serif;
+  --font-serif: 'Newsreader', ui-serif, Georgia, Cambria, 'Times New Roman', serif;
   --font-emoji: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
   --text-2xs: 0.6875rem;
   --text-3xl: 2.25rem;
@@ -602,6 +602,10 @@
   --type-code-small: var(--weight-regular) var(--text-xs)/var(--leading-normal) var(--font-mono);
   --type-stat: var(--weight-bold) var(--text-2xl)/var(--leading-snug) var(--font-display);
   --type-quote: var(--weight-regular) var(--text-lg)/var(--leading-relaxed) var(--font-serif);
+  --type-article-headline: var(--weight-bold) var(--text-fluid-2xl)/var(--leading-tight) var(--font-serif);
+  --type-article-title: var(--weight-bold) var(--text-xl)/var(--leading-snug) var(--font-serif);
+  --type-article-deck: var(--weight-regular) var(--text-fluid-lg)/var(--leading-normal) var(--font-serif);
+  --type-article-body: var(--weight-regular) var(--text-lg)/var(--leading-relaxed) var(--font-serif);
 
   /* Spacing */
   --space-0: 0px;

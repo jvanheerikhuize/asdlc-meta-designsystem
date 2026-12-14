@@ -20,7 +20,7 @@ Declare `Design-System: asdlc-meta-designsystem@latest` (auto-updating default) 
 ```
 
 - `ensureTokens(doc = document)` (exported from `src/index.js`) idempotently injects `<link rel="stylesheet" href=".../tokens.css">` if not already present.
-- `tokens.css` defines custom properties only and is required, because components have no fallback values; it does not reset `body` styles or bundle `@font-face` files. Load the fonts in the page itself: `<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;600;700;800&family=Geist+Mono:wght@400;500;600&family=Geist:wght@400;500;600;700&display=swap">`.
+- `tokens.css` defines custom properties only and is required, because components have no fallback values; it does not reset `body` styles or bundle `@font-face` files. Load the fonts in the page itself: `<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;600;700;800&family=Geist+Mono:wght@400;500;600&family=Geist:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">`. `--font-serif` starts with Newsreader; pages that use `--type-quote` or `--type-article-*` load it with the same link.
 - **MkDocs Material Adapter (`src/tokens/mkdocs-theme.css`):** For MkDocs Material documentation/wiki sites, include both `.../src/tokens/tokens.css` and `.../src/tokens/mkdocs-theme.css` in `extra_css` (and set `palette` default to `slate`) to bridge `--md-*` theme variables to ASDLC `--color-*` and `--font-*` tokens.
 - Theme switching: dark mode is the default on `:root`; set `data-theme="light"` on `<html>` (or an ancestor) for light mode.
 - **Shadow DOM Notes:** `<ui-button>` aligns slotted `<ui-icon>` and text with `inline-flex` + `gap` and `<ui-icon>` inherits `currentColor`. `<ui-input>` exposes a live `.value` JS property in addition to `ui-input`/`ui-change` events. `<ui-button>`, `<ui-input>` and `<ui-field>` are form-associated: use them in a `<form>` and listen to `submit`. A `ui-button` is not the event's `submitter`. The other controls are not form-associated, and there is no cross-shadow `<label for>` bridging, so pair `<ui-input>` with `aria-label`. `<ui-skeleton lines>` applies only when `variant="text"`.
@@ -48,9 +48,9 @@ Templates take components only through slots, so they import none.
 
 | Tier | Purpose | May use | Members |
 | :--- | :--- | :--- | :--- |
-| 1. Tokens | Named values that nothing renders. The only place for raw colors, lengths, layers and durations. | — | 741 tokens in 28 groups |
+| 1. Tokens | Named values that nothing renders. The only place for raw colors, lengths, layers and durations. | — | 745 tokens in 28 groups |
 | 2. Atoms | One foundational HTML element each, with local state only. | tokens | 67 |
-| 3. Molecules | At most three kinds of atom, not counting text atoms, for one task. | tokens, atoms | 11 |
+| 3. Molecules | At most three kinds of atom, not counting text atoms, for one task. | tokens, atoms | 15 |
 | 4. Organisms | Self-contained regions with their own choreography, such as focus, loading and empty states. | tokens, atoms, molecules | 7 |
 | 5. Templates | Content-agnostic skeletons with named slots and responsive placement. | tokens | 4 |
 | 6. Pages | Templates filled with real data. They live in consumers, not in the shared package. | tokens, atoms, molecules, organisms, templates | 1 |
@@ -74,7 +74,7 @@ Values for both themes and the role of each token are in `catalog.json`. Use the
 | Code | Syntax and diff colors. | `--color-code-bg`, `--color-code-fg`, `--color-code-comment`, `--color-code-keyword`, `--color-code-string`, `--color-code-number`, `--color-code-function`, `--color-code-type`, `--color-code-variable`, `--color-code-operator`, `--color-code-tag`, `--color-code-attribute`, `--color-code-inserted`, `--color-code-inserted-bg`, `--color-code-deleted`, `--color-code-deleted-bg`, `--color-code-line-active`, `--color-code-gutter` |
 | Gradients | Background images made from themed colors. | `--gradient-accent`, `--gradient-cool`, `--gradient-surface`, `--gradient-fade-up`, `--gradient-fade-down`, `--gradient-media-scrim`, `--gradient-shimmer`, `--gradient-ambient`, `--gradient-data-seq`, `--gradient-data-div` |
 | Typography | Font stacks, sizes, weights, line heights and tracking. | `--font-sans`, `--font-display`, `--font-mono`, `--text-xs`, `--text-sm`, `--text-md`, `--text-lg`, `--text-xl`, `--text-2xl`, `--leading-tight`, `--leading-normal`, `--weight-medium`, `--weight-semibold`, `--weight-bold`, `--leading-none`, `--leading-snug`, `--leading-control`, `--tracking-label`, `--font-serif`, `--font-emoji`, `--text-2xs`, `--text-3xl`, `--text-4xl`, `--text-5xl`, `--text-6xl`, `--text-fluid-lg`, `--text-fluid-xl`, `--text-fluid-2xl`, `--text-fluid-3xl`, `--weight-light`, `--weight-regular`, `--weight-extrabold`, `--weight-black`, `--leading-relaxed`, `--leading-loose`, `--tracking-display`, `--tracking-heading`, `--tracking-body`, `--tracking-caps`, `--numeric-tabular`, `--numeric-proportional`, `--numeric-slashed`, `--measure-narrow`, `--measure-prose`, `--measure-wide`, `--underline-offset`, `--underline-thickness` |
-| Text styles | Complete values for the font property. | `--type-display`, `--type-h1`, `--type-h2`, `--type-h3`, `--type-h4`, `--type-h5`, `--type-lead`, `--type-body`, `--type-body-strong`, `--type-small`, `--type-small-strong`, `--type-label`, `--type-button`, `--type-caption`, `--type-overline`, `--type-code`, `--type-code-small`, `--type-stat`, `--type-quote` |
+| Text styles | Complete values for the font property. | `--type-display`, `--type-h1`, `--type-h2`, `--type-h3`, `--type-h4`, `--type-h5`, `--type-lead`, `--type-body`, `--type-body-strong`, `--type-small`, `--type-small-strong`, `--type-label`, `--type-button`, `--type-caption`, `--type-overline`, `--type-code`, `--type-code-small`, `--type-stat`, `--type-quote`, `--type-article-headline`, `--type-article-title`, `--type-article-deck`, `--type-article-body` |
 | Spacing | Gaps and padding. | `--space-1`, `--space-2`, `--space-3`, `--space-4`, `--space-5`, `--space-6`, `--space-8`, `--space-10`, `--space-12`, `--space-0-5`, `--space-0`, `--space-px`, `--space-1-5`, `--space-2-5`, `--space-3-5`, `--space-7`, `--space-9`, `--space-14`, `--space-16`, `--space-20`, `--space-24`, `--space-32`, `--space-40`, `--space-fluid-sm`, `--space-fluid-md`, `--space-fluid-lg`, `--space-fluid-xl` |
 | Spacing roles | Spacing by purpose. Prefer these in pages. | `--inset-xs`, `--inset-sm`, `--inset-md`, `--inset-lg`, `--inset-xl`, `--stack-xs`, `--stack-sm`, `--stack-md`, `--stack-lg`, `--stack-xl`, `--cluster-xs`, `--cluster-sm`, `--cluster-md`, `--cluster-lg`, `--gutter`, `--section-gap` |
 | Radii | Corner rounding. | `--radius-sm`, `--radius-md`, `--radius-lg`, `--radius-xl`, `--radius-full`, `--radius-xs`, `--radius-none`, `--radius-2xl`, `--radius-3xl`, `--radius-control`, `--radius-card`, `--radius-panel`, `--radius-tag` |
@@ -172,8 +172,11 @@ At most three kinds of atom, not counting text atoms, for one task. Text atoms a
 
 | Tag | Composes | Attributes | Slots | Events | Parts |
 | :--- | :--- | :--- | :--- | :--- | :--- |
+| `<ui-article>` | `ui-heading`, `ui-link`, `ui-text` | `kicker`, `headline`, `href`, `target`, `deck`, `byline`, `size` (`lead`\|`standard`\|`compact`), `level` | default, `media` | — | `article`, `kicker`, `headline`, `deck`, `byline`, `body` |
 | `<ui-callout>` | `ui-button`, `ui-icon`, `ui-surface`, `ui-text` | `variant` (`info`\|`success`\|`warning`\|`danger`), `title`, `dismissible`, `close-label` | default | `ui-close` | `callout`, `icon`, `title`, `body`, `close` |
 | `<ui-code-block>` | `ui-button`, `ui-code`, `ui-icon`, `ui-surface`, `ui-text` | `language` | default | `ui-copy` | `container`, `header`, `language`, `copy-button`, `pre` |
+| `<ui-comic-strip>` | `ui-image`, `ui-scroll`, `ui-text` | `src`, `alt`, `heading`, `panels`, `loading` (`lazy`\|`eager`), `compact` | `caption`, `actions` | — | `strip`, `track`, `frame`, `image`, `captions`, `caption` |
+| `<ui-date-stepper>` | `ui-button`, `ui-icon`, `ui-text` | `value`, `dates`, `min`, `max`, `locale`, `hint`, `label`, `earlier-label`, `later-label`, `disabled` | — | `ui-change` | `stepper`, `earlier`, `date`, `hint`, `later` |
 | `<ui-empty-state>` | `ui-icon`, `ui-surface`, `ui-text` | `text`, `icon` | default | — | `container`, `body`, `text` |
 | `<ui-field>` | `ui-hint`, `ui-input`, `ui-label` | `label`, `name`, `value`, `placeholder`, `type`, `required`, `invalid`, `disabled`, `hint`, `error` | — | `ui-input`, `ui-change` | `label`, `input`, `hint` |
 | `<ui-media-card>` | `ui-badge`, `ui-heading`, `ui-icon`, `ui-surface`, `ui-text` | `card-id`, `title`, `subtitle`, `badge`, `badge-variant`, `meta` | default | `ui-select` | `card`, `badge`, `title`, `subtitle`, `meta` |
@@ -183,6 +186,7 @@ At most three kinds of atom, not counting text atoms, for one task. Text atoms a
 | `<ui-tabs>` | `ui-button`, `ui-surface` | `tabs` (JSON array), `value`, `full-width`, `aria-label` | default, `<tab-id>` | `ui-change` | `tablist`, `tab`, `panel` |
 | `<ui-theme-toggle>` | `ui-button`, `ui-icon` | `theme` (`dark`\|`light`) | — | `ui-theme-change` | `theme-button` |
 | `<ui-toolbar>` | `ui-surface` | `orientation` (`horizontal`\|`vertical`), `variant` (`inline`\|`floating`), `aria-label`, `aria-controls` | default | `ui-navigate` | `toolbar` |
+| `<ui-verdict>` | `ui-button`, `ui-icon`, `ui-input`, `ui-text` | `value` (`like`\|`dislike`), `reason`, `label`, `like-label`, `dislike-label`, `placeholder`, `saved-label`, `disabled` | — | `ui-verdict` | `verdict`, `like`, `dislike`, `reason` |
 
 ## 4. Organisms (`src/organisms/`)
 

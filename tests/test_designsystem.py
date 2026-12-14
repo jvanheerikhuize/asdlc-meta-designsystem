@@ -283,6 +283,25 @@ class DesignSystemTest(unittest.TestCase):
             if tag not in ("ui-field", "ui-stat-tile", "ui-callout"):
                 self.assertIn(event_name, code)
 
+    def test_reading_molecules_tokens_and_icons(self):  # REQ-0009
+        index_js = (ROOT / "src" / "index.js").read_text(encoding="utf-8")
+        events = {"ui-article": None, "ui-comic-strip": None, "ui-date-stepper": "ui-change", "ui-verdict": "ui-verdict"}
+        for tag, event_name in events.items():
+            code = (ROOT / "src" / "molecules" / f"{tag}.js").read_text(encoding="utf-8")
+            self.assertIn(f"customElements.define('{tag}'", code)
+            self.assertIn(f"./molecules/{tag}.js", index_js)
+            if event_name:
+                self.assertIn(f"new CustomEvent('{event_name}'", code)
+        dark, _ = _parse_tokens((ROOT / "src" / "tokens" / "tokens.css").read_text(encoding="utf-8"))
+        for name in ("headline", "title", "deck", "body"):
+            self.assertIn("'Newsreader'", dark[f"--type-article-{name}"], name)
+        article = (ROOT / "src" / "molecules" / "ui-article.js").read_text(encoding="utf-8")
+        self.assertIn("var(--type-article-headline)", article)
+        self.assertIn("var(--type-article-body)", article)
+        icons = (ROOT / "src" / "atoms" / "ui-icon.js").read_text(encoding="utf-8")
+        for name in ("home", "newspaper", "inbox", "list", "thumbs-up", "thumbs-down"):
+            self.assertRegex(icons, rf"(?m)^  '?{name}'?: '<", name)
+
     def test_organisms_and_templates_compose_lower_tiers(self):  # REQ-0005
         organisms = ["ui-navbar", "ui-modal", "ui-catalog-grid", "ui-popover", "ui-drawer", "ui-toast", "ui-table"]
         templates = ["page-shell", "catalog-layout", "detail-layout", "workspace-layout"]
@@ -338,6 +357,7 @@ class DesignSystemTest(unittest.TestCase):
             "ui-video", "ui-visually-hidden",
             "ui-field", "ui-search-bar", "ui-media-card", "ui-stat-tile", "ui-callout",
             "ui-code-block", "ui-toolbar", "ui-tabs", "ui-panel-header", "ui-empty-state", "ui-theme-toggle",
+            "ui-article", "ui-comic-strip", "ui-date-stepper", "ui-verdict",
             "ui-navbar", "ui-modal", "ui-catalog-grid", "ui-popover", "ui-drawer", "ui-toast", "ui-table",
             "page-shell", "catalog-layout", "detail-layout", "workspace-layout",
         }

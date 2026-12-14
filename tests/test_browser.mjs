@@ -167,7 +167,7 @@ async function main() {
     await cdp.send('Page.navigate', { url: `http://127.0.0.1:${PORT}/` });
     await until(cdp, `location.pathname === '/' && document.readyState === 'complete' && ['ui-table', 'workspace-layout'].every((t) => document.querySelector(t)?.shadowRoot)`);
     // The token fonts are actually loaded, not only named (REQ-0002)
-    await until(cdp, `['Geist', 'Geist Mono', 'Bricolage Grotesque'].every((family) =>
+    await until(cdp, `['Geist', 'Geist Mono', 'Bricolage Grotesque', 'Newsreader'].every((family) =>
       [...document.fonts].some((f) => f.status === 'loaded' && f.family.replace(/"/g, '') === family))`);
     const showcase = await cdp.eval(`(() => {
       const tags = [
@@ -183,6 +183,7 @@ async function main() {
         'ui-switch', 'ui-text', 'ui-textarea', 'ui-time', 'ui-tooltip', 'ui-trend', 'ui-video',
         'ui-visually-hidden',
         'ui-field', 'ui-search-bar', 'ui-media-card', 'ui-stat-tile', 'ui-callout', 'ui-code-block', 'ui-toolbar', 'ui-tabs', 'ui-panel-header', 'ui-empty-state', 'ui-theme-toggle',
+        'ui-article', 'ui-comic-strip', 'ui-date-stepper', 'ui-verdict',
         'ui-navbar', 'ui-modal', 'ui-catalog-grid', 'ui-popover', 'ui-drawer', 'ui-toast', 'ui-table',
         'page-shell', 'catalog-layout', 'detail-layout', 'workspace-layout',
       ];
@@ -192,8 +193,8 @@ async function main() {
       const bgDark = getComputedStyle(document.body).backgroundColor;
       return { defined, shadows, backHref, bgDark };
     })()`);
-    assert.equal(showcase.defined, true, 'All 89 components must be defined');
-    assert.equal(showcase.shadows, true, 'All 89 components must have Shadow DOM');
+    assert.equal(showcase.defined, true, 'All 93 components must be defined');
+    assert.equal(showcase.shadows, true, 'All 93 components must have Shadow DOM');
     assert.equal(showcase.backHref, './specs/');
     assert.equal(showcase.bgDark, 'rgb(8, 8, 11)', 'Dark default --color-bg should be #08080b');
 
@@ -806,6 +807,73 @@ async function main() {
     await press('Escape', 27);
     assert.equal(await cdp.eval(`window.escapes`), 1, 'Escape in an empty search reaches the page');
     await cdp.eval(`document.getElementById('clear-test').remove()`);
+
+    // 6b. Reading molecules: article, comic strip, date stepper and verdict (REQ-0009)
+    const reading = await cdp.eval(`(() => {
+      const out = {};
+      const art = document.createElement('ui-article');
+      art.setAttribute('headline', 'Linked');
+      art.setAttribute('href', 'https://example.org/');
+      art.setAttribute('size', 'lead');
+      document.body.append(art);
+      const h = art.shadowRoot.querySelector('ui-heading').shadowRoot.querySelector('.heading');
+      const link = art.shadowRoot.querySelector('ui-link');
+      out.articleHeading = h.localName;
+      out.articleLink = !link.hidden && link.shadowRoot.querySelector('a').getAttribute('href');
+      out.articleFont = getComputedStyle(h).fontFamily;
+      art.removeAttribute('href');
+      out.articlePlain = link.hidden && art.shadowRoot.querySelector('.plain').textContent;
+      art.remove();
+
+      const stepper = document.getElementById('demo-stepper');
+      const btn = (el, cls) => el.shadowRoot.querySelector(cls);
+      window.stepped = [];
+      stepper.addEventListener('ui-change', (e) => window.stepped.push(e.detail.value));
+      out.laterAtNewest = btn(stepper, '.later').hasAttribute('disabled');
+      btn(stepper, '.earlier').shadowRoot.querySelector('button').click();
+      btn(stepper, '.earlier').shadowRoot.querySelector('button').click();
+      out.earlierAtOldest = btn(stepper, '.earlier').hasAttribute('disabled');
+      btn(stepper, '.later').shadowRoot.querySelector('button').click();
+      out.stepped = window.stepped.join('|');
+      out.stepperDate = btn(stepper, '.date').textContent;
+
+      const verdict = document.getElementById('demo-verdict');
+      window.verdicts = [];
+      verdict.addEventListener('ui-verdict', (e) => window.verdicts.push(e.detail.value + ':' + e.detail.reason));
+      btn(verdict, '.like').shadowRoot.querySelector('button').click();
+      out.likePressed = btn(verdict, '.like').getAttribute('aria-pressed');
+      out.whyShown = !btn(verdict, '.why').hidden;
+      return out;
+    })()`);
+    assert.equal(reading.articleHeading, 'h2');
+    assert.equal(reading.articleLink, 'https://example.org/');
+    assert.match(reading.articleFont, /Newsreader/);
+    assert.equal(reading.articlePlain, 'Linked');
+    assert.equal(reading.laterAtNewest, true, 'Later is disabled on the newest date');
+    assert.equal(reading.earlierAtOldest, true, 'Earlier is disabled on the oldest date');
+    assert.equal(reading.stepped, '2026-12-12|2026-12-10|2026-12-12', 'The stepper skips dates that are not listed');
+    assert.equal(reading.stepperDate, 'Sat 12 Dec');
+    assert.equal(reading.likePressed, 'true');
+    assert.equal(reading.whyShown, true);
+    await until(cdp, `document.getElementById('demo-verdict').shadowRoot.activeElement?.localName === 'ui-input'`);
+    await cdp.send('Input.insertText', { text: 'funny' });
+    await press('Enter', 13);
+    assert.deepEqual(await cdp.eval(`window.verdicts`), ['like:', 'like:funny'], 'One report for the tap, one for the reason');
+    await cdp.eval(`(() => { const v = document.getElementById('demo-verdict'); v.shadowRoot.querySelector('.like').shadowRoot.querySelector('button').click(); })()`);
+    assert.deepEqual(await cdp.eval(`[window.verdicts.at(-1), document.getElementById('demo-verdict').value]`), [':', ''], 'Tapping like again clears it');
+
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+    const strip = await cdp.eval(`(() => {
+      const s = document.getElementById('demo-strip');
+      s.scrollIntoView();
+      const scroll = s.shadowRoot.querySelector('ui-scroll').shadowRoot.querySelector('.scroll');
+      const caps = [...s.querySelectorAll('[slot="caption"]')].map((c) => c.getBoundingClientRect());
+      const img = s.shadowRoot.querySelector('ui-image').getBoundingClientRect();
+      return { overflow: scroll.scrollWidth > scroll.clientWidth, rows: new Set(caps.map((r) => Math.round(r.top))).size,
+        underPanels: caps.every((r, i) => Math.abs(r.left - (img.left + (img.width / 4) * i)) < 2) };
+    })()`);
+    await cdp.send('Emulation.clearDeviceMetricsOverride');
+    assert.deepEqual(strip, { overflow: true, rows: 1, underPanels: true }, 'Captions sit under their panels and the strip scrolls sideways on a phone');
 
     // 7. Verify prefers-reduced-motion suppresses skeleton shimmer (REQ-0002)
     await cdp.send('Emulation.setEmulatedMedia', {

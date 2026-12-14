@@ -7,7 +7,7 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f43f5e' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='m12 2 9 5-9 5-9-5 9-5Z'/%3E%3Cpath d='m3 12 9 5 9-5M3 17l9 5 9-5'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;600;700;800&family=Geist+Mono:wght@400;500;600&family=Geist:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;600;700;800&family=Geist+Mono:wght@400;500;600&family=Geist:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
   <link rel="stylesheet" href="./src/tokens/tokens.css">
   <script type="module" src="./src/index.js"></script>
   <link rel="stylesheet" href="./showcase.css">
@@ -542,6 +542,12 @@
                   <div class="icon-cell"><ui-icon name="flame" size="md"></ui-icon>flame</div>
                   <div class="icon-cell"><ui-icon name="star" size="md"></ui-icon>star</div>
                   <div class="icon-cell"><ui-icon name="lock" size="md"></ui-icon>lock</div>
+                  <div class="icon-cell"><ui-icon name="home" size="md"></ui-icon>home</div>
+                  <div class="icon-cell"><ui-icon name="newspaper" size="md"></ui-icon>newspaper</div>
+                  <div class="icon-cell"><ui-icon name="inbox" size="md"></ui-icon>inbox</div>
+                  <div class="icon-cell"><ui-icon name="list" size="md"></ui-icon>list</div>
+                  <div class="icon-cell"><ui-icon name="thumbs-up" size="md"></ui-icon>thumbs-up</div>
+                  <div class="icon-cell"><ui-icon name="thumbs-down" size="md"></ui-icon>thumbs-down</div>
                   <div class="icon-cell"><ui-icon name="swap" size="md"></ui-icon>swap</div>
                   <div class="icon-cell"><ui-icon name="repeat" size="md"></ui-icon>repeat</div>
                   <div class="icon-cell"><ui-icon name="maximize" size="md"></ui-icon>maximize</div>
@@ -1262,6 +1268,25 @@
             <p class="muted" data-tier-uses></p>
           </header>
           <div class="specimen-grid">
+            <article class="specimen" data-tier="molecules" id="ui-article" data-id="ui-article">
+              <div class="specimen-head">
+                <h3>&lt;ui-article&gt;</h3>
+                <ui-badge variant="info">molecules</ui-badge>
+              </div>
+              <p class="specimen-desc"></p>
+              <div class="preview">
+                <ui-article size="lead" kicker="Workspace" headline="The dashboard opens on the briefing" deck="Two minutes of cards in a fixed order, then the whole paper." byline="Claude · agentic-workspace">
+                  <p>The newest kept edition always opens, so the strip, the column and the news are never hidden.</p>
+                </ui-article>
+                <ui-article size="compact" kicker="Fix" headline="Untracked files no longer stop the sync" href="https://github.com/" target="_blank" byline="agy · agentic-workspace"></ui-article>
+              </div>
+              <pre><code>&lt;ui-article size="lead" kicker="…" headline="…" deck="…" byline="…"&gt;&lt;p&gt;Body&lt;/p&gt;&lt;/ui-article&gt;</code></pre>
+              <div class="specimen-foot">
+                <span></span>
+                <ui-button class="inspect-btn" data-component="ui-article" variant="secondary" size="sm">Inspect Contract</ui-button>
+              </div>
+            </article>
+
             <article class="specimen" data-tier="molecules" id="ui-callout" data-id="ui-callout">
               <div class="specimen-head">
                 <h3>&lt;ui-callout&gt;</h3>
@@ -1292,6 +1317,44 @@
               <div class="specimen-foot">
                 <span class="muted">event: ui-copy</span>
                 <ui-button class="inspect-btn" data-component="ui-code-block" variant="secondary" size="sm">Inspect Contract</ui-button>
+              </div>
+            </article>
+
+            <article class="specimen" data-tier="molecules" id="ui-comic-strip" data-id="ui-comic-strip">
+              <div class="specimen-head">
+                <h3>&lt;ui-comic-strip&gt;</h3>
+                <ui-badge variant="info">molecules</ui-badge>
+              </div>
+              <p class="specimen-desc"></p>
+              <div class="preview">
+                <ui-comic-strip id="demo-strip" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 100'%3E%3Crect width='400' height='100' fill='%23f4efe6'/%3E%3Cg fill='none' stroke='%2309090b' stroke-width='2'%3E%3Crect x='4' y='4' width='92' height='92'/%3E%3Crect x='104' y='4' width='92' height='92'/%3E%3Crect x='204' y='4' width='92' height='92'/%3E%3Crect x='304' y='4' width='92' height='92'/%3E%3C/g%3E%3Cg fill='%23f43f5e'%3E%3Ccircle cx='50' cy='60' r='14'/%3E%3Ccircle cx='150' cy='55' r='16'/%3E%3Ccircle cx='250' cy='50' r='18'/%3E%3Ccircle cx='350' cy='45' r='22'/%3E%3C/g%3E%3C/svg%3E" alt="Four panels: a red dot grows from small to large." heading="Up Next">
+                  <span slot="caption">A small idea.</span>
+                  <span slot="caption">It grows.</span>
+                  <span slot="caption">It grows more.</span>
+                  <span slot="caption">Now it is a roadmap.</span>
+                  <ui-verdict slot="actions" label="Your verdict on the strip"></ui-verdict>
+                </ui-comic-strip>
+              </div>
+              <pre><code>&lt;ui-comic-strip src="…" alt="…" heading="…"&gt;&lt;span slot="caption"&gt;…&lt;/span&gt;…&lt;/ui-comic-strip&gt;</code></pre>
+              <div class="specimen-foot">
+                <span></span>
+                <ui-button class="inspect-btn" data-component="ui-comic-strip" variant="secondary" size="sm">Inspect Contract</ui-button>
+              </div>
+            </article>
+
+            <article class="specimen" data-tier="molecules" id="ui-date-stepper" data-id="ui-date-stepper">
+              <div class="specimen-head">
+                <h3>&lt;ui-date-stepper&gt;</h3>
+                <ui-badge variant="info">molecules</ui-badge>
+              </div>
+              <p class="specimen-desc"></p>
+              <div class="preview">
+                <ui-date-stepper id="demo-stepper" value="2026-12-13" dates="2026-12-10 2026-12-12 2026-12-13" locale="en-GB" label="Edition"></ui-date-stepper>
+              </div>
+              <pre><code>&lt;ui-date-stepper value="2026-12-13" dates="2026-12-12 2026-12-13" label="Edition"&gt;&lt;/ui-date-stepper&gt;</code></pre>
+              <div class="specimen-foot">
+                <span class="muted">event: ui-change</span>
+                <ui-button class="inspect-btn" data-component="ui-date-stepper" variant="secondary" size="sm">Inspect Contract</ui-button>
               </div>
             </article>
 
@@ -1453,6 +1516,22 @@
               <div class="specimen-foot">
                 <span class="muted">event: ui-navigate</span>
                 <ui-button class="inspect-btn" data-component="ui-toolbar" variant="secondary" size="sm">Inspect Contract</ui-button>
+              </div>
+            </article>
+
+            <article class="specimen" data-tier="molecules" id="ui-verdict" data-id="ui-verdict">
+              <div class="specimen-head">
+                <h3>&lt;ui-verdict&gt;</h3>
+                <ui-badge variant="info">molecules</ui-badge>
+              </div>
+              <p class="specimen-desc"></p>
+              <div class="preview">
+                <ui-verdict id="demo-verdict" label="Your verdict on the column"></ui-verdict>
+              </div>
+              <pre><code>&lt;ui-verdict label="Your verdict"&gt;&lt;/ui-verdict&gt;</code></pre>
+              <div class="specimen-foot">
+                <span class="muted">event: ui-verdict</span>
+                <ui-button class="inspect-btn" data-component="ui-verdict" variant="secondary" size="sm">Inspect Contract</ui-button>
               </div>
             </article>
 
