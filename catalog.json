@@ -4291,7 +4291,7 @@
         "label",
         "checkbox"
       ],
-      "accessibility": "Uses delegatesFocus: true over native <input type='checkbox'> wrapped in <label>.",
+      "accessibility": "Uses delegatesFocus: true over native <input type='checkbox'> wrapped in <label>. Form-associated: submits its value only when checked, and takes part in reset and disabled fieldsets.",
       "example": "<ui-checkbox value=\"FCT-0001\" checked>FCT-0001</ui-checkbox>"
     },
     {
@@ -6072,7 +6072,7 @@
         "select",
         "chevron"
       ],
-      "accessibility": "Uses delegatesFocus: true over native <select> and syncs aria-invalid.",
+      "accessibility": "Uses delegatesFocus: true over native <select> and syncs aria-invalid. Form-associated: takes part in form data, reset and disabled fieldsets.",
       "example": "<ui-select aria-label=\"Status\" options='[\"open\",\"active\"]'></ui-select>"
     },
     {
@@ -6210,7 +6210,7 @@
         "track",
         "slider"
       ],
-      "accessibility": "Uses delegatesFocus: true over native <input type='range'> with aria-label and aria-valuetext forwarding.",
+      "accessibility": "Uses delegatesFocus: true over native <input type='range'> with aria-label and aria-valuetext forwarding. Form-associated: takes part in form data, reset and disabled fieldsets.",
       "example": "<ui-slider min=\"0\" max=\"100\" value=\"64\" aria-label=\"Volume\"></ui-slider>"
     },
     {
@@ -6576,7 +6576,7 @@
         "switch",
         "thumb"
       ],
-      "accessibility": "Uses delegatesFocus: true over native <button type='button' role='switch'> with aria-checked, aria-disabled, and reduced-motion transitions.",
+      "accessibility": "Uses delegatesFocus: true over native <button type='button' role='switch'> with aria-checked, aria-disabled, and reduced-motion transitions. Form-associated: submits its value only when on, and takes part in reset and disabled fieldsets.",
       "example": "<ui-switch checked aria-label=\"Nautical seamarks\">Nautical seamarks</ui-switch>"
     },
     {
@@ -6718,7 +6718,7 @@
       "parts": [
         "textarea"
       ],
-      "accessibility": "Uses delegatesFocus: true over native <textarea> and syncs aria-invalid.",
+      "accessibility": "Uses delegatesFocus: true over native <textarea> and syncs aria-invalid. Form-associated: takes part in form data, validation (required), reset and disabled fieldsets.",
       "example": "<ui-textarea aria-label=\"Statement\" rows=\"3\" placeholder=\"Describe behaviour…\"></ui-textarea>"
     },
     {

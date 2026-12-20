@@ -147,7 +147,12 @@ TEMPLATE.innerHTML = `
 export class UiSelect extends HTMLElement {
   static observedAttributes = ['options', 'value', 'disabled', 'invalid', 'name', 'aria-label'];
 
+  static formAssociated = true;
+
   #select;
+  #internals;
+  #formDisabled = false;
+  #initialValue;
   #options = [];
 
   constructor() {
@@ -155,8 +160,10 @@ export class UiSelect extends HTMLElement {
     const shadow = this.attachShadow({ mode: 'open', delegatesFocus: true });
     shadow.appendChild(TEMPLATE.content.cloneNode(true));
     this.#select = shadow.querySelector('select');
+    this.#internals = this.attachInternals();
 
     this.#select.addEventListener('change', () => {
+      this.#internals.setFormValue(this.#select.value);
       this.setAttribute('value', this.#select.value);
       this.dispatchEvent(new CustomEvent('ui-change', {
         bubbles: true,
@@ -167,7 +174,23 @@ export class UiSelect extends HTMLElement {
   }
 
   connectedCallback() {
+    if (this.#initialValue === undefined) this.#initialValue = this.getAttribute('value');
     this.#renderOptions();
+    this.#sync();
+  }
+
+  formDisabledCallback(disabled) {
+    this.#formDisabled = disabled;
+    this.#sync();
+  }
+
+  formResetCallback() {
+    if (this.#initialValue == null) {
+      this.removeAttribute('value');
+      this.#select.selectedIndex = 0;
+    } else {
+      this.setAttribute('value', this.#initialValue);
+    }
     this.#sync();
   }
 
@@ -223,7 +246,7 @@ export class UiSelect extends HTMLElement {
 
   #sync() {
     if (!this.#select) return;
-    this.#select.disabled = this.hasAttribute('disabled');
+    this.#select.disabled = this.hasAttribute('disabled') || this.#formDisabled;
     this.#select.name = this.getAttribute('name') || '';
     this.#select.setAttribute('aria-invalid', String(this.hasAttribute('invalid')));
     const ariaLabel = this.getAttribute('aria-label');
@@ -232,6 +255,7 @@ export class UiSelect extends HTMLElement {
     if (this.hasAttribute('value')) {
       this.#select.value = this.getAttribute('value') ?? '';
     }
+    this.#internals.setFormValue(this.#select.value);
   }
 }
 

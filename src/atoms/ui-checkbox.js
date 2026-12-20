@@ -88,14 +88,19 @@ TEMPLATE.innerHTML = `
  */
 export class UiCheckbox extends HTMLElement {
   static observedAttributes = ['checked', 'disabled', 'indeterminate', 'name', 'value', 'aria-label'];
+  static formAssociated = true;
 
   #input;
+  #internals;
+  #formDisabled = false;
+  #initialChecked = null;
 
   constructor() {
     super();
     const shadow = this.attachShadow({ mode: 'open', delegatesFocus: true });
     shadow.appendChild(TEMPLATE.content.cloneNode(true));
     this.#input = shadow.querySelector('input');
+    this.#internals = this.attachInternals();
 
     this.#input.addEventListener('change', () => {
       this.checked = this.#input.checked;
@@ -108,7 +113,17 @@ export class UiCheckbox extends HTMLElement {
   }
 
   connectedCallback() {
+    this.#initialChecked ??= this.checked;
     this.#sync();
+  }
+
+  formDisabledCallback(disabled) {
+    this.#formDisabled = disabled;
+    this.#sync();
+  }
+
+  formResetCallback() {
+    this.checked = this.#initialChecked ?? false;
   }
 
   attributeChangedCallback() {
@@ -142,13 +157,14 @@ export class UiCheckbox extends HTMLElement {
   #sync() {
     if (!this.#input) return;
     this.#input.checked = this.checked;
-    this.#input.disabled = this.disabled;
+    this.#input.disabled = this.disabled || this.#formDisabled;
     this.#input.indeterminate = this.hasAttribute('indeterminate');
     this.#input.name = this.getAttribute('name') || '';
     this.#input.value = this.value;
     const ariaLabel = this.getAttribute('aria-label');
     if (ariaLabel) this.#input.setAttribute('aria-label', ariaLabel);
     else this.#input.removeAttribute('aria-label');
+    this.#internals.setFormValue(this.checked ? this.value : null);
   }
 }
 

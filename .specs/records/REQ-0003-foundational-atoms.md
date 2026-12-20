@@ -41,7 +41,7 @@ Foundational Atoms (Button, Text Input, Label, Badge, Icon, Tooltip, Loading Ske
 - When the user selects one or moves with the arrow keys
 - Then exactly one is selected, the group is one keyboard stop, and a form carries only its value
 
-- Given number, color, file, rating or radio Atoms inside a form
+- Given number, color, file, rating, radio, checkbox, switch, select, slider or textarea Atoms inside a form
 - When the form is submitted, reset or its group of controls is disabled
 - Then they take part like a Text Input
 

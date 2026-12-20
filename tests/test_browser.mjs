@@ -369,7 +369,9 @@ async function main() {
       box.innerHTML = '<form><fieldset>'
         + '<ui-radio name="r" value="a" checked>A</ui-radio><ui-radio name="r" value="b">B</ui-radio><ui-radio name="r" value="c" disabled>C</ui-radio>'
         + '<ui-number-input name="n" value="3" min="1" max="5"></ui-number-input><ui-color-input name="c" value="#ff0000"></ui-color-input>'
-        + '<ui-rating name="s" value="2"></ui-rating><ui-file-input name="f" required></ui-file-input></fieldset></form>'
+        + '<ui-rating name="s" value="2"></ui-rating><ui-file-input name="f" required></ui-file-input>'
+        + '<ui-checkbox name="k" value="yes">K</ui-checkbox><ui-switch name="w" checked>W</ui-switch><ui-select name="o" value="y" options=\'["x","y"]\'></ui-select>'
+        + '<ui-slider name="l" value="30"></ui-slider><ui-textarea name="t" required aria-label="t"></ui-textarea></fieldset></form>'
         + '<ui-radio name="r" value="other" checked>Other group</ui-radio>'
         + '<ui-image src="/missing.png" alt="Gone" loading="eager"></ui-image><ui-avatar src="/missing.png" name="Ada King Lovelace"></ui-avatar>'
         + '<ui-link href="java' + 'script:alert(1)">x</ui-link><ui-nav-link href=" java' + 'script:alert(1)">x</ui-nav-link><ui-embed src="data:text/html,x"></ui-embed><ui-link href="./specs/" target="_blank">ok</ui-link>'
@@ -401,11 +403,21 @@ async function main() {
       q('ui-rating').value = 4;
       out.changed = data();
       out.invalid = [...form.querySelectorAll(':invalid')].map((el) => el.localName).filter((n) => n !== 'fieldset');
+      q('ui-checkbox').checked = true;
+      q('ui-switch').checked = false;
+      q('ui-select').value = 'x';
+      q('ui-slider').value = 70;
+      $(q('ui-textarea'), 'textarea').value = 'hi';
+      $(q('ui-textarea'), 'textarea').dispatchEvent(new Event('input', { bubbles: true }));
+      out.changedMore = data();
+      out.textareaValid = !q('ui-textarea').matches(':invalid');
       form.reset();
       out.reset = data();
       out.other = box.querySelector(':scope > ui-radio').checked;
       q('fieldset').disabled = true;
       out.disabled = ['ui-radio', 'ui-number-input', 'ui-color-input', 'ui-rating', 'ui-file-input'].every((t) => input(q(t)).disabled);
+      out.disabledMore = [$(q('ui-checkbox'), 'input'), $(q('ui-switch'), 'button'), $(q('ui-select'), 'select'), $(q('ui-slider'), 'input'), $(q('ui-textarea'), 'textarea')].map((el) => el.disabled || el.getAttribute('aria-disabled') === 'true');
+      out.disabledData = Object.keys(data()).length;
       out.fallback = [$(q('ui-image'), '.fallback').checkVisibility() && $(q('ui-image'), '.fallback').textContent, $(q('ui-avatar'), '.initials').checkVisibility() && $(q('ui-avatar'), '.initials').textContent];
       out.hrefs = [...box.querySelectorAll('ui-link, ui-nav-link')].map((el) => $(el, 'a').getAttribute('href'));
       out.rel = $(box.querySelectorAll('ui-link')[1], 'a').rel;
@@ -430,9 +442,10 @@ async function main() {
       return out;
     })()`);
     assert.deepEqual(atomCheck, {
-      data: { r: 'a', n: '3', c: '#ff0000', s: '2' }, stops: ['0,-1,-1', '-1,0,-1'], focused: true, changes: ['b'],
-      changed: { r: 'b', n: '9', c: '#ff0000', s: '4' }, invalid: ['ui-number-input', 'ui-file-input'],
-      reset: { r: 'a', n: '3', c: '#ff0000', s: '2' }, other: true, disabled: true, fallback: ['Gone', 'AL'],
+      data: { r: 'a', n: '3', c: '#ff0000', s: '2', w: 'on', o: 'y', l: '30', t: '' }, stops: ['0,-1,-1', '-1,0,-1'], focused: true, changes: ['b'],
+      changed: { r: 'b', n: '9', c: '#ff0000', s: '4', w: 'on', o: 'y', l: '30', t: '' }, invalid: ['ui-number-input', 'ui-file-input', 'ui-textarea'],
+      changedMore: { r: 'b', n: '9', c: '#ff0000', s: '4', k: 'yes', o: 'x', l: '70', t: 'hi' }, textareaValid: true,
+      reset: { r: 'a', n: '3', c: '#ff0000', s: '2', w: 'on', o: 'y', l: '30', t: '' }, disabledMore: [true, true, true, true, true], disabledData: 0, other: true, disabled: true, fallback: ['Gone', 'AL'],
       hrefs: [null, null, './specs/'], rel: 'noopener', embed: false, skip: 'skip-here', moved: true, scroll: [true, false],
       text: ['59.1 km', '5', 'Nov 25, 2026', '-12%', '99+'], toggle: [1, true], tags: ['h4', 'span'], menuDisabled: true, trend: true,
     });

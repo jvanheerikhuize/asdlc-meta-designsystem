@@ -118,13 +118,19 @@ export class UiSlider extends HTMLElement {
     'aria-valuetext',
   ];
 
+  static formAssociated = true;
+
   #input;
+  #internals;
+  #formDisabled = false;
+  #initialValue;
 
   constructor() {
     super();
     const shadow = this.attachShadow({ mode: 'open', delegatesFocus: true });
     shadow.appendChild(TEMPLATE.content.cloneNode(true));
     this.#input = shadow.querySelector('input');
+    this.#internals = this.attachInternals();
 
     this.#input.addEventListener('input', () => {
       this.setAttribute('value', this.#input.value);
@@ -148,6 +154,18 @@ export class UiSlider extends HTMLElement {
   }
 
   connectedCallback() {
+    if (this.#initialValue === undefined) this.#initialValue = this.getAttribute('value');
+    this.#sync();
+  }
+
+  formDisabledCallback(disabled) {
+    this.#formDisabled = disabled;
+    this.#sync();
+  }
+
+  formResetCallback() {
+    if (this.#initialValue == null) this.removeAttribute('value');
+    else this.setAttribute('value', this.#initialValue);
     this.#sync();
   }
 
@@ -211,7 +229,7 @@ export class UiSlider extends HTMLElement {
     this.#input.max = this.getAttribute('max') ?? '100';
     this.#input.step = this.getAttribute('step') ?? '1';
     this.#input.value = this.getAttribute('value') ?? '0';
-    this.#input.disabled = this.disabled;
+    this.#input.disabled = this.disabled || this.#formDisabled;
     this.#input.name = this.getAttribute('name') || '';
 
     for (const attr of ['aria-label', 'aria-valuetext']) {
@@ -221,6 +239,7 @@ export class UiSlider extends HTMLElement {
     }
 
     this.#updateFill();
+    this.#internals.setFormValue(this.#input.value);
   }
 }
 
