@@ -370,7 +370,7 @@ async function main() {
         + '<ui-radio name="r" value="a" checked>A</ui-radio><ui-radio name="r" value="b">B</ui-radio><ui-radio name="r" value="c" disabled>C</ui-radio>'
         + '<ui-number-input name="n" value="3" min="1" max="5"></ui-number-input><ui-color-input name="c" value="#ff0000"></ui-color-input>'
         + '<ui-rating name="s" value="2"></ui-rating><ui-file-input name="f" required></ui-file-input>'
-        + '<ui-checkbox name="k" value="yes">K</ui-checkbox><ui-switch name="w" checked>W</ui-switch><ui-select name="o" value="y" options=\'["x","y"]\'></ui-select>'
+        + '<ui-checkbox name="k" value="yes">K</ui-checkbox><ui-switch name="w" checked>W</ui-switch><ui-select name="o" value="y" options=\\'["x","y"]\\'></ui-select>'
         + '<ui-slider name="l" value="30"></ui-slider><ui-textarea name="t" required aria-label="t"></ui-textarea></fieldset></form>'
         + '<ui-radio name="r" value="other" checked>Other group</ui-radio>'
         + '<ui-image src="/missing.png" alt="Gone" loading="eager"></ui-image><ui-avatar src="/missing.png" name="Ada King Lovelace"></ui-avatar>'
