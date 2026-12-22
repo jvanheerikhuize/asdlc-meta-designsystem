@@ -62,16 +62,21 @@ export class UiTextarea extends HTMLElement {
   static observedAttributes = [
     'value', 'placeholder', 'rows', 'disabled', 'readonly', 'required', 'invalid', 'name', 'aria-label',
   ];
+  static formAssociated = true;
 
   #textarea;
+  #internals;
+  #formDisabled = false;
 
   constructor() {
     super();
     const shadow = this.attachShadow({ mode: 'open', delegatesFocus: true });
     shadow.appendChild(TEMPLATE.content.cloneNode(true));
     this.#textarea = shadow.querySelector('textarea');
+    this.#internals = this.attachInternals();
 
     this.#textarea.addEventListener('input', () => {
+      this.#syncForm();
       this.dispatchEvent(new CustomEvent('ui-input', {
         bubbles: true,
         composed: true,
@@ -92,9 +97,20 @@ export class UiTextarea extends HTMLElement {
     this.#sync();
   }
 
+  formDisabledCallback(disabled) {
+    this.#formDisabled = disabled;
+    this.#sync();
+  }
+
+  formResetCallback() {
+    this.#textarea.value = this.getAttribute('value') ?? '';
+    this.#syncForm();
+  }
+
   attributeChangedCallback(name, _oldVal, newVal) {
     if (name === 'value' && this.#textarea && this.#textarea.value !== (newVal ?? '')) {
       this.#textarea.value = newVal ?? '';
+      this.#syncForm();
       return;
     }
     this.#sync();
@@ -106,7 +122,10 @@ export class UiTextarea extends HTMLElement {
 
   set value(val) {
     const next = val == null ? '' : String(val);
-    if (this.#textarea) this.#textarea.value = next;
+    if (this.#textarea) {
+      this.#textarea.value = next;
+      this.#syncForm();
+    }
     this.setAttribute('value', next);
   }
 
@@ -115,7 +134,7 @@ export class UiTextarea extends HTMLElement {
     this.#textarea.placeholder = this.getAttribute('placeholder') || '';
     this.#textarea.name = this.getAttribute('name') || '';
     this.#textarea.rows = Number.parseInt(this.getAttribute('rows') || '3', 10) || 3;
-    this.#textarea.disabled = this.hasAttribute('disabled');
+    this.#textarea.disabled = this.hasAttribute('disabled') || this.#formDisabled;
     this.#textarea.readOnly = this.hasAttribute('readonly');
     this.#textarea.required = this.hasAttribute('required');
     this.#textarea.setAttribute('aria-invalid', String(this.hasAttribute('invalid')));
@@ -124,6 +143,16 @@ export class UiTextarea extends HTMLElement {
     else this.#textarea.removeAttribute('aria-label');
     if (this.hasAttribute('value') && this.#textarea.value !== this.getAttribute('value')) {
       this.#textarea.value = this.getAttribute('value') ?? '';
+    }
+    this.#syncForm();
+  }
+
+  #syncForm() {
+    this.#internals.setFormValue(this.#textarea.value);
+    if (this.#textarea.willValidate && !this.#textarea.validity.valid) {
+      this.#internals.setValidity(this.#textarea.validity, this.#textarea.validationMessage, this.#textarea);
+    } else {
+      this.#internals.setValidity({});
     }
   }
 }

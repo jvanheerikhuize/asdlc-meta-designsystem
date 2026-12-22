@@ -108,9 +108,13 @@ TEMPLATE.innerHTML = `
  */
 export class UiSwitch extends HTMLElement {
   static observedAttributes = ['checked', 'disabled', 'size', 'name', 'value', 'aria-label'];
+  static formAssociated = true;
 
   #btn;
   #wrap;
+  #internals;
+  #formDisabled = false;
+  #initialChecked = null;
 
   constructor() {
     super();
@@ -118,9 +122,10 @@ export class UiSwitch extends HTMLElement {
     shadow.appendChild(TEMPLATE.content.cloneNode(true));
     this.#btn = shadow.querySelector('button');
     this.#wrap = shadow.querySelector('.wrap');
+    this.#internals = this.attachInternals();
 
     this.#wrap.addEventListener('click', (event) => {
-      if (this.disabled) {
+      if (this.disabled || this.#formDisabled) {
         event.preventDefault();
         return;
       }
@@ -134,7 +139,17 @@ export class UiSwitch extends HTMLElement {
   }
 
   connectedCallback() {
+    this.#initialChecked ??= this.checked;
     this.#sync();
+  }
+
+  formDisabledCallback(disabled) {
+    this.#formDisabled = disabled;
+    this.#sync();
+  }
+
+  formResetCallback() {
+    this.checked = this.#initialChecked ?? false;
   }
 
   attributeChangedCallback() {
@@ -168,13 +183,14 @@ export class UiSwitch extends HTMLElement {
   #sync() {
     if (!this.#btn) return;
     this.#btn.setAttribute('aria-checked', this.checked ? 'true' : 'false');
-    if (this.disabled) {
+    if (this.disabled || this.#formDisabled) {
       this.#btn.setAttribute('aria-disabled', 'true');
     } else {
       this.#btn.removeAttribute('aria-disabled');
     }
     const ariaLabel = this.getAttribute('aria-label') || this.textContent?.trim() || 'Toggle';
     this.#btn.setAttribute('aria-label', ariaLabel);
+    this.#internals.setFormValue(this.checked ? this.value : null);
   }
 }
 
