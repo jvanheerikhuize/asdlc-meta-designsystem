@@ -166,3 +166,8 @@ for (const btn of document.querySelectorAll('.inspect-btn')) {
 modalDone.addEventListener('ui-press', () => modal.close('done'));
 applyFilter();
 followHash();
+
+// Interface sounds play only on a press here.
+for (const button of document.querySelectorAll('[data-cue]')) {
+  button.addEventListener('ui-press', () => document.getElementById('demo-cue').play(button.dataset.cue, { tone: 3 }));
+}

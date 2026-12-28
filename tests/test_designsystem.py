@@ -250,7 +250,7 @@ class DesignSystemTest(unittest.TestCase):
             "ui-scrim", "ui-scroll", "ui-select", "ui-skeleton", "ui-skip-link", "ui-slider",
             "ui-spacer", "ui-sparkline", "ui-spinner", "ui-stack", "ui-step-marker", "ui-surface",
             "ui-swatch", "ui-switch", "ui-text", "ui-textarea", "ui-time", "ui-tooltip", "ui-trend",
-            "ui-video", "ui-visually-hidden",
+            "ui-video", "ui-visually-hidden", "ui-timeline-bar", "ui-cue",
         ]
         index_js = (ROOT / "src" / "index.js").read_text(encoding="utf-8")
         for tag in expected:
@@ -302,8 +302,15 @@ class DesignSystemTest(unittest.TestCase):
         for name in ("home", "newspaper", "inbox", "list", "thumbs-up", "thumbs-down"):
             self.assertRegex(icons, rf"(?m)^  '?{name}'?: '<", name)
 
+    def test_timeline_and_cue_say_it_without_colour_or_sound(self):  # REQ-0010 REQ-0011
+        catalog = {c["tag"]: c for c in json.loads((ROOT / "catalog.json").read_text(encoding="utf-8"))["components"]}
+        self.assertIn("never the only signal", catalog["ui-timeline-bar"]["accessibility"])
+        self.assertIn("same in text", catalog["ui-cue"]["accessibility"])
+        cue = (ROOT / "src" / "atoms" / "ui-cue.js").read_text(encoding="utf-8")
+        self.assertNotRegex(cue, r"\.(?:mp3|ogg|wav)|fetch\(")
+
     def test_organisms_and_templates_compose_lower_tiers(self):  # REQ-0005
-        organisms = ["ui-navbar", "ui-modal", "ui-catalog-grid", "ui-popover", "ui-drawer", "ui-toast", "ui-table"]
+        organisms = ["ui-navbar", "ui-modal", "ui-catalog-grid", "ui-popover", "ui-drawer", "ui-toast", "ui-table", "ui-timeline"]
         templates = ["page-shell", "catalog-layout", "detail-layout", "workspace-layout"]
         index_js = (ROOT / "src" / "index.js").read_text(encoding="utf-8")
         for tag in organisms:
@@ -354,11 +361,11 @@ class DesignSystemTest(unittest.TestCase):
             "ui-scrim", "ui-scroll", "ui-select", "ui-skeleton", "ui-skip-link", "ui-slider",
             "ui-spacer", "ui-sparkline", "ui-spinner", "ui-stack", "ui-step-marker", "ui-surface",
             "ui-swatch", "ui-switch", "ui-text", "ui-textarea", "ui-time", "ui-tooltip", "ui-trend",
-            "ui-video", "ui-visually-hidden",
+            "ui-video", "ui-visually-hidden", "ui-timeline-bar", "ui-cue",
             "ui-field", "ui-search-bar", "ui-media-card", "ui-stat-tile", "ui-callout",
             "ui-code-block", "ui-toolbar", "ui-tabs", "ui-panel-header", "ui-empty-state", "ui-theme-toggle",
             "ui-article", "ui-comic-strip", "ui-date-stepper", "ui-verdict",
-            "ui-navbar", "ui-modal", "ui-catalog-grid", "ui-popover", "ui-drawer", "ui-toast", "ui-table",
+            "ui-navbar", "ui-modal", "ui-catalog-grid", "ui-popover", "ui-drawer", "ui-toast", "ui-table", "ui-timeline",
             "page-shell", "catalog-layout", "detail-layout", "workspace-layout",
         }
         self.assertEqual(set(documented_tags.keys()), expected_tags)

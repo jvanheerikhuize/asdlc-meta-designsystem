@@ -1,0 +1,30 @@
+---
+id: REQ-0010
+title: Timeline Organism shows who did what when and grows while work goes on
+status: active
+because: [FCT-0010, FCT-0016]
+---
+
+## Statement
+The design system MUST offer a Timeline Organism with one lane per track on a shared time axis, built from a Timeline Bar Atom. It MUST show finished, running and failed work apart without relying on colour alone, show named sections above the lanes when given, shorten long pauses when asked, and keep focus and choice while new work arrives. It MUST fit in a low space without losing a lane.
+
+## Acceptance
+- Given work with a start and an end on two tracks
+- When the Timeline is shown
+- Then each bar sits in the lane of its track, and its place and width follow its times
+
+- Given a running item and a bar that has focus
+- When time passes and new items arrive
+- Then the running bar grows, the new bars appear and the focus stays on the same bar
+
+- Given a chosen bar
+- When the user presses the right arrow key
+- Then the next item in order of time gets the focus, is chosen, and is reported once
+
+- Given a pause longer than the longest pause allowed
+- When the Timeline is shown
+- Then the pause takes a short fixed stretch of the axis
+
+- Given a Timeline without items
+- When it is shown
+- Then it shows an empty message

@@ -181,10 +181,10 @@ async function main() {
         'ui-scroll', 'ui-select', 'ui-skeleton', 'ui-skip-link', 'ui-slider', 'ui-spacer',
         'ui-sparkline', 'ui-spinner', 'ui-stack', 'ui-step-marker', 'ui-surface', 'ui-swatch',
         'ui-switch', 'ui-text', 'ui-textarea', 'ui-time', 'ui-tooltip', 'ui-trend', 'ui-video',
-        'ui-visually-hidden',
+        'ui-visually-hidden', 'ui-timeline-bar', 'ui-cue',
         'ui-field', 'ui-search-bar', 'ui-media-card', 'ui-stat-tile', 'ui-callout', 'ui-code-block', 'ui-toolbar', 'ui-tabs', 'ui-panel-header', 'ui-empty-state', 'ui-theme-toggle',
         'ui-article', 'ui-comic-strip', 'ui-date-stepper', 'ui-verdict',
-        'ui-navbar', 'ui-modal', 'ui-catalog-grid', 'ui-popover', 'ui-drawer', 'ui-toast', 'ui-table',
+        'ui-navbar', 'ui-modal', 'ui-catalog-grid', 'ui-popover', 'ui-drawer', 'ui-toast', 'ui-table', 'ui-timeline',
         'page-shell', 'catalog-layout', 'detail-layout', 'workspace-layout',
       ];
       const defined = tags.every((t) => Boolean(customElements.get(t)));
@@ -193,8 +193,8 @@ async function main() {
       const bgDark = getComputedStyle(document.body).backgroundColor;
       return { defined, shadows, backHref, bgDark };
     })()`);
-    assert.equal(showcase.defined, true, 'All 93 components must be defined');
-    assert.equal(showcase.shadows, true, 'All 93 components must have Shadow DOM');
+    assert.equal(showcase.defined, true, 'All 96 components must be defined');
+    assert.equal(showcase.shadows, true, 'All 96 components must have Shadow DOM');
     assert.equal(showcase.backHref, './specs/');
     assert.equal(showcase.bgDark, 'rgb(8, 8, 11)', 'Dark default --color-bg should be #08080b');
 
@@ -887,6 +887,80 @@ async function main() {
     })()`);
     await cdp.send('Emulation.clearDeviceMetricsOverride');
     assert.deepEqual(strip, { overflow: true, rows: 1, underPanels: true }, 'Captions sit under their panels and the strip scrolls sideways on a phone');
+
+    // 6c. The timeline follows its times, keeps focus while work goes on and walks with the arrow keys (REQ-0010)
+    const settle = `await new Promise((r) => setTimeout(r, 60));`;
+    const line = await cdp.eval(`(async () => {
+      const t = document.createElement('ui-timeline');
+      t.id = 'test-timeline';
+      t.style.width = '800px';
+      const items = [{ id: 1, track: 'a', start: 1000, end: 1400, label: 'One' }, { id: 2, track: 'b', start: 1400, end: 1600, label: 'Two', state: 'failed' }, { id: 3, track: 'a', start: 1600, label: 'Three' }];
+      t.setAttribute('tracks', JSON.stringify([{ id: 'a', label: 'A', tone: 3 }, { id: 'b', label: 'B' }]));
+      t.setAttribute('items', JSON.stringify(items));
+      t.setAttribute('now', '2000');
+      document.body.append(t);
+      t.scrollIntoView();
+      ${settle}
+      const bar = (id) => t.shadowRoot.querySelector('ui-timeline-bar[data-item="' + id + '"]');
+      const box = (id) => bar(id).getBoundingClientRect();
+      const [one, two, three] = [box(1), box(2), box(3)];
+      const kept = bar(1);
+      kept.focus();
+      t.setAttribute('items', JSON.stringify([...items.slice(0, 2), { ...items[2], end: 2200 }, { id: 4, track: 'b', start: 2200, label: 'Four' }]));
+      t.setAttribute('now', '3000');
+      ${settle}
+      window.chosen = [];
+      t.addEventListener('ui-change', (e) => window.chosen.push(e.detail.value));
+      return {
+        ratio: one.width / two.width, order: two.left >= one.right - 1 && three.left >= two.right - 1, lanes: Math.abs(one.top - three.top) < 1 && two.top > one.bottom,
+        cross: bar(2).shadowRoot.querySelector('button').textContent, live: bar(3).getAttribute('state') === 'done' && bar(4).getAttribute('state') === 'live',
+        fits: (() => { const s = t.shadowRoot.querySelector('ui-scroll').shadowRoot.querySelector('.scroll'); return s.scrollWidth <= s.clientWidth; })(),
+        smaller: box(1).width < one.width, focus: t.shadowRoot.activeElement === kept, stops: t.shadowRoot.querySelectorAll('ui-timeline-bar:not([tabindex])').length,
+      };
+    })()`);
+    assert.ok(line.ratio > 1.9 && line.ratio < 2.15, `Width follows time: ${line.ratio}`);
+    assert.deepEqual({ ...line, ratio: 0 }, { ratio: 0, order: true, lanes: true, cross: '✕', live: true, fits: true, smaller: true, focus: true, stops: 1 });
+    await press('ArrowRight', 39);
+    assert.deepEqual(await cdp.eval(`window.chosen`), [], 'Walking chooses nothing before something is chosen');
+    await cdp.eval(`document.getElementById('test-timeline').setAttribute('value', '2')`);
+    await press('ArrowRight', 39);
+    assert.deepEqual(await cdp.eval(`(async () => { ${settle} return [window.chosen, document.getElementById('test-timeline').shadowRoot.activeElement.dataset.item]; })()`), [['3'], '3']);
+    const pause = await cdp.eval(`(async () => {
+      const t = document.getElementById('test-timeline');
+      t.setAttribute('items', JSON.stringify([{ id: 1, track: 'a', start: 0, end: 600, label: 'One' }, { id: 2, track: 'a', start: 90000, end: 90600, label: 'Two' }]));
+      t.removeAttribute('now');
+      t.setAttribute('max-gap', '300');
+      t.setAttribute('compact', '');
+      t.style.height = '90px';
+      ${settle}
+      const [a, b] = [...t.shadowRoot.querySelectorAll('ui-timeline-bar')].map((x) => x.getBoundingClientRect());
+      const lanes = [...t.shadowRoot.querySelectorAll('.lane')].at(-1).getBoundingClientRect().bottom <= t.getBoundingClientRect().bottom + 1;
+      t.setAttribute('items', '[]');
+      ${settle}
+      const empty = !t.shadowRoot.querySelector('ui-empty-state').hidden;
+      t.remove();
+      return { short: b.left - a.right < a.width / 5, same: Math.abs(a.width - b.width) < 2, lanes, empty };
+    })()`);
+    assert.deepEqual(pause, { short: true, same: true, lanes: true, empty: true });
+
+    // 6d. Interface sounds can be heard, stay quiet and obey mute (REQ-0011)
+    const cues = await cdp.eval(`(async () => {
+      const Cue = customElements.get('ui-cue');
+      const peaks = {};
+      for (const name of Cue.cues) {
+        const ctx = new OfflineAudioContext(1, 48000 * 2.5, 48000);
+        Cue.render(ctx, ctx.destination, name, 3, 0.02);
+        peaks[name] = (await ctx.startRendering()).getChannelData(0).reduce((p, v) => Math.max(p, Math.abs(v)), 0);
+      }
+      const cue = document.getElementById('demo-cue');
+      cue.setAttribute('muted', '');
+      const muted = cue.play('done');
+      cue.removeAttribute('muted');
+      return { peaks, plays: [muted, cue.play('done'), cue.play('start'), cue.play('nonsense')] };
+    })()`);
+    assert.equal(Object.keys(cues.peaks).length, 7);
+    for (const [name, peak] of Object.entries(cues.peaks)) assert.ok(peak > 0.02 && peak < 0.33, `${name}: ${peak}`);
+    assert.deepEqual(cues.plays, [false, true, false, false]);
 
     // 7. Verify prefers-reduced-motion suppresses skeleton shimmer (REQ-0002)
     await cdp.send('Emulation.setEmulatedMedia', {

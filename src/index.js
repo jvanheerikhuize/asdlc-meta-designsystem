@@ -65,6 +65,8 @@ export { UiTime } from './atoms/ui-time.js';
 export { UiTrend } from './atoms/ui-trend.js';
 export { UiVideo } from './atoms/ui-video.js';
 export { UiVisuallyHidden } from './atoms/ui-visually-hidden.js';
+export { UiTimelineBar } from './atoms/ui-timeline-bar.js';
+export { UiCue } from './atoms/ui-cue.js';
 
 export { UiField } from './molecules/ui-field.js';
 export { UiSearchBar } from './molecules/ui-search-bar.js';
@@ -89,6 +91,7 @@ export { UiPopover } from './organisms/ui-popover.js';
 export { UiDrawer } from './organisms/ui-drawer.js';
 export { UiToast } from './organisms/ui-toast.js';
 export { UiTable } from './organisms/ui-table.js';
+export { UiTimeline } from './organisms/ui-timeline.js';
 
 export { PageShell } from './templates/page-shell.js';
 export { CatalogLayout } from './templates/catalog-layout.js';
@@ -165,6 +168,8 @@ export const ATOMS = [
   'ui-trend',
   'ui-video',
   'ui-visually-hidden',
+  'ui-timeline-bar',
+  'ui-cue',
 ];
 
 export const MOLECULES = [
@@ -193,6 +198,7 @@ export const ORGANISMS = [
   'ui-drawer',
   'ui-toast',
   'ui-table',
+  'ui-timeline',
 ];
 
 export const TEMPLATES = [

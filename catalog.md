@@ -49,9 +49,9 @@ Templates take components only through slots, so they import none.
 | Tier | Purpose | May use | Members |
 | :--- | :--- | :--- | :--- |
 | 1. Tokens | Named values that nothing renders. The only place for raw colors, lengths, layers and durations. | — | 745 tokens in 28 groups |
-| 2. Atoms | One foundational HTML element each, with local state only. | tokens | 67 |
+| 2. Atoms | One foundational HTML element each, with local state only. | tokens | 69 |
 | 3. Molecules | At most three kinds of atom, not counting text atoms, for one task. | tokens, atoms | 15 |
-| 4. Organisms | Self-contained regions with their own choreography, such as focus, loading and empty states. | tokens, atoms, molecules | 7 |
+| 4. Organisms | Self-contained regions with their own choreography, such as focus, loading and empty states. | tokens, atoms, molecules | 8 |
 | 5. Templates | Content-agnostic skeletons with named slots and responsive placement. | tokens | 4 |
 | 6. Pages | Templates filled with real data. They live in consumers, not in the shared package. | tokens, atoms, molecules, organisms, templates | 1 |
 
@@ -111,6 +111,7 @@ One foundational HTML element each, with local state only.
 | `<ui-code>` | — | `tone` (`default`\|`accent`), `variant` (`inline`\|`block`) | default | — | `code` |
 | `<ui-color-input>` | — | `value`, `disabled`, `name`, `aria-label` | — | `ui-input`, `ui-change` | `input` |
 | `<ui-counter>` | — | `value`, `max`, `label`, `variant` (`accent`\|`neutral`\|`danger`), `show-zero` | — | — | `counter` |
+| `<ui-cue>` | — | `volume`, `muted` | — | — | — |
 | `<ui-disclosure>` | — | `summary`, `open` | default | `ui-toggle` | `details`, `summary`, `body` |
 | `<ui-divider>` | — | `orientation` (`horizontal`\|`vertical`) | — | — | `divider` |
 | `<ui-dot>` | — | `status` (`done`\|`wait`\|`bad`\|`info`\|`off`), `label` | — | — | `dot` |
@@ -161,6 +162,7 @@ One foundational HTML element each, with local state only.
 | `<ui-text>` | — | `variant` (`lead`\|`body`\|`strong`\|`small`\|`label`\|`caption`\|`overline`\|`stat`\|`small-strong`\|`mono`), `tone` (`default`\|`secondary`\|`muted`\|`accent`\|`info`\|`success`\|`warning`\|`danger`\|`inverse`), `inline`, `truncate`, `lines`, `align` (`start`\|`center`\|`end`) | default | — | `text` |
 | `<ui-textarea>` | — | `value`, `placeholder`, `rows`, `disabled`, `readonly`, `required`, `invalid`, `name`, `aria-label` | — | `ui-input`, `ui-change` | `textarea` |
 | `<ui-time>` | — | `datetime`, `format` (`date`\|`time`\|`datetime`\|`relative`), `locale` | — | — | `time` |
+| `<ui-timeline-bar>` | — | `label`, `state` (`done`\|`live`\|`failed`), `tone` (`neutral`\|`1`\|`2`\|`3`\|`4`\|`5`\|`6`\|`7`\|`8`\|`9`\|`10`), `variant` (`bar`\|`section`), `selected` | — | `ui-press` | `bar` |
 | `<ui-tooltip>` | — | `text`, `placement` (`top`\|`bottom`\|`left`\|`right`), `open` | default | — | `tooltip` |
 | `<ui-trend>` | — | `value`, `format` (`decimal`\|`percent`), `digits`, `locale`, `invert` | — | — | `trend`, `value` |
 | `<ui-video>` | — | `src`, `poster`, `captions`, `captions-lang`, `loop`, `muted`, `aria-label` | — | — | `video` |
@@ -200,6 +202,7 @@ Self-contained regions with their own choreography, such as focus, loading and e
 | `<ui-navbar>` | `ui-cluster`, `ui-surface`, `ui-theme-toggle` | `theme` (`dark`\|`light`) | `brand`, `nav`, `search`, `actions` | `ui-theme-change` | `header`, `theme-button` |
 | `<ui-popover>` | `ui-panel-header`, `ui-surface` | `open`, `placement` (`bottom-start`\|`bottom-end`\|`top-start`\|`top-end`), `aria-label`, `heading` | `trigger`, default | `ui-open`, `ui-close` | `trigger`, `panel`, `body` |
 | `<ui-table>` | `ui-empty-state`, `ui-scroll`, `ui-skeleton` | `aria-label`, `loading`, `empty`, `empty-text` | default (native `<table>`) | — | `scroll`, `skeleton`, `empty` |
+| `<ui-timeline>` | `ui-empty-state`, `ui-scroll`, `ui-text`, `ui-timeline-bar`, `ui-tooltip` | `aria-label`, `tracks`, `items`, `sections`, `sections-label`, `value`, `section`, `track`, `now`, `max-gap`, `min-span`, `compact`, `empty-text` | `icon-<track-id>`, `track-<track-id>` | `ui-change`, `ui-section` | `scroll`, `lanes`, `empty` |
 | `<ui-toast>` | `ui-callout`, `ui-live` | `variant` (`info`\|`success`\|`warning`\|`danger`), `title`, `open`, `duration` | default | `ui-close` | `callout` |
 
 ## 5. Templates (`src/templates/`)

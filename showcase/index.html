@@ -308,6 +308,22 @@
               </div>
             </article>
 
+            <article class="specimen" data-tier="atoms" id="ui-cue" data-id="ui-cue">
+              <div class="specimen-head">
+                <h3>&lt;ui-cue&gt;</h3>
+                <ui-badge variant="accent">atoms</ui-badge>
+              </div>
+              <p class="specimen-desc"></p>
+              <div class="preview">
+                <ui-cue id="demo-cue"></ui-cue><ui-button size="sm" variant="secondary" data-cue="start">Start</ui-button><ui-button size="sm" variant="secondary" data-cue="done">Done</ui-button><ui-button size="sm" variant="secondary" data-cue="fail">Fail</ui-button><ui-button size="sm" variant="secondary" data-cue="complete">Complete</ui-button>
+              </div>
+              <pre><code>&lt;ui-cue volume="60"&gt;&lt;/ui-cue&gt;</code></pre>
+              <div class="specimen-foot">
+                <span class="muted">method: play()</span>
+                <ui-button class="inspect-btn" data-component="ui-cue" variant="secondary" size="sm">Inspect Contract</ui-button>
+              </div>
+            </article>
+
             <article class="specimen" data-tier="atoms" id="ui-disclosure" data-id="ui-disclosure">
               <div class="specimen-head">
                 <h3>&lt;ui-disclosure&gt;</h3>
@@ -1190,6 +1206,22 @@
               </div>
             </article>
 
+            <article class="specimen" data-tier="atoms" id="ui-timeline-bar" data-id="ui-timeline-bar">
+              <div class="specimen-head">
+                <h3>&lt;ui-timeline-bar&gt;</h3>
+                <ui-badge variant="accent">atoms</ui-badge>
+              </div>
+              <p class="specimen-desc"></p>
+              <div class="preview">
+                <div style="height: 2rem; width: 100%; display: flex; gap: 0.5rem;"><ui-timeline-bar label="Plan" tone="1" style="flex:1"></ui-timeline-bar><ui-timeline-bar label="Test" state="failed" style="flex:1"></ui-timeline-bar><ui-timeline-bar label="Build" state="live" tone="3" style="flex:2"></ui-timeline-bar></div>
+              </div>
+              <pre><code>&lt;ui-timeline-bar label="Build" state="failed" tone="3"&gt;&lt;/ui-timeline-bar&gt;</code></pre>
+              <div class="specimen-foot">
+                <span class="muted">event: ui-press</span>
+                <ui-button class="inspect-btn" data-component="ui-timeline-bar" variant="secondary" size="sm">Inspect Contract</ui-button>
+              </div>
+            </article>
+
             <article class="specimen" data-tier="atoms" id="ui-tooltip" data-id="ui-tooltip">
               <div class="specimen-head">
                 <h3>&lt;ui-tooltip&gt;</h3>
@@ -1649,6 +1681,22 @@
               <div class="specimen-foot">
                 <span class="muted">part: scroll</span>
                 <ui-button class="inspect-btn" data-component="ui-table" variant="secondary" size="sm">Inspect Contract</ui-button>
+              </div>
+            </article>
+
+            <article class="specimen" data-tier="organisms" id="ui-timeline" data-id="ui-timeline">
+              <div class="specimen-head">
+                <h3>&lt;ui-timeline&gt;</h3>
+                <ui-badge variant="success">organisms</ui-badge>
+              </div>
+              <p class="specimen-desc"></p>
+              <div class="preview">
+                <ui-timeline id="demo-timeline" aria-label="A day of work" style="width: 100%; --timeline-head-width: 6rem;" sections-label="Tasks" tracks='[{"id":"plan","label":"Planner","tone":1,"note":"1 step"},{"id":"build","label":"Builder","tone":3,"note":"at work","active":true},{"id":"test","label":"Tests","note":"2 steps"}]' sections='[{"id":"t1","label":"T1 Page","start":1000600,"end":1002100},{"id":"t2","label":"T2 Sounds","start":1002200}]' items='[{"id":1,"track":"plan","start":1000000,"end":1000500,"label":"Writes the plan"},{"id":2,"track":"build","start":1000600,"end":1001200,"label":"Builds the page"},{"id":3,"track":"test","start":1001200,"end":1001500,"label":"Tests the page","state":"failed"},{"id":4,"track":"build","start":1001500,"end":1001900,"label":"Repairs the page"},{"id":5,"track":"test","start":1001900,"end":1002100,"label":"Tests the page again"},{"id":6,"track":"build","start":1002200,"label":"Builds the sounds"}]' now="1002700"></ui-timeline>
+              </div>
+              <pre><code>&lt;ui-timeline aria-label="Run" tracks='[…]' items='[…]'&gt;&lt;/ui-timeline&gt;</code></pre>
+              <div class="specimen-foot">
+                <span class="muted">events: ui-change, ui-section</span>
+                <ui-button class="inspect-btn" data-component="ui-timeline" variant="secondary" size="sm">Inspect Contract</ui-button>
               </div>
             </article>
 
