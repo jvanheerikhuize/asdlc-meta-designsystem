@@ -925,6 +925,28 @@ async function main() {
     await cdp.eval(`document.getElementById('test-timeline').setAttribute('value', '2')`);
     await press('ArrowRight', 39);
     assert.deepEqual(await cdp.eval(`(async () => { ${settle} return [window.chosen, document.getElementById('test-timeline').shadowRoot.activeElement.dataset.item]; })()`), [['3'], '3']);
+    const stack = await cdp.eval(`(async () => {
+      const t = document.getElementById('test-timeline');
+      t.setAttribute('items', JSON.stringify([{ id: 1, track: 'a', start: 0, end: 600, label: 'One' }, { id: 2, track: 'a', start: 100, end: 300, label: 'Two' }, { id: 3, track: 'a', start: 200, end: 700, label: 'Three', state: 'failed' },
+        { id: 4, track: 'a', start: 300, end: 500, label: 'Four' }, { id: 5, track: 'a', start: 700, end: 900, label: 'Five' }]));
+      const look = () => {
+        const [one, two, three, four, five] = [1, 2, 3, 4, 5].map((id) => t.shadowRoot.querySelector('ui-timeline-bar[data-item="' + id + '"]').getBoundingClientRect());
+        const lane = t.shadowRoot.querySelector('[data-lane="ta"]').getBoundingClientRect();
+        return { apart: one.bottom <= two.top && two.bottom <= three.top, reused: Math.abs(two.top - four.top) < 1, full: five.height > one.height * 1.5,
+          inside: one.top >= lane.top && three.bottom <= lane.bottom, seen: Math.min(one.height, two.height, three.height) >= 5 };
+      };
+      ${settle}
+      const wide = look();
+      t.setAttribute('compact', '');
+      t.style.height = '90px';
+      ${settle}
+      const low = look();
+      t.removeAttribute('compact');
+      t.style.height = '';
+      return { wide, low };
+    })()`);
+    const stacked = { apart: true, reused: true, full: true, inside: true, seen: true };
+    assert.deepEqual(stack, { wide: stacked, low: stacked }, 'Overlapping work of one track is stacked');
     const pause = await cdp.eval(`(async () => {
       const t = document.getElementById('test-timeline');
       t.setAttribute('items', JSON.stringify([{ id: 1, track: 'a', start: 0, end: 600, label: 'One' }, { id: 2, track: 'a', start: 90000, end: 90600, label: 'Two' }]));
