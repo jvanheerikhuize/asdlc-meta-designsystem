@@ -1,0 +1,414 @@
+import '../atoms/ui-scroll.js';
+import '../atoms/ui-text.js';
+import '../atoms/ui-timeline-bar.js';
+import '../atoms/ui-tooltip.js';
+import '../molecules/ui-empty-state.js';
+
+const TEMPLATE = document.createElement('template');
+TEMPLATE.innerHTML = `
+  <style>
+    :host {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+      color: var(--color-fg);
+      font: var(--type-small);
+    }
+
+    :host([hidden]),
+    [hidden] {
+      display: none;
+    }
+
+    ui-scroll,
+    ui-scroll::part(scroll) {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+    }
+
+    .lanes {
+      position: relative;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      box-sizing: border-box;
+      min-width: var(--timeline-min-width, 0);
+      min-height: 0;
+      padding-inline-end: var(--space-4);
+    }
+
+    .lane {
+      flex: 1 1 var(--control-lg);
+      display: flex;
+      min-height: var(--control-md);
+      max-height: calc(var(--control-xl) * 1.5);
+      border-block-start: var(--border-width) solid var(--color-border);
+      transition: opacity var(--duration-fast) var(--ease-standard);
+    }
+
+    :host([compact]) .lane {
+      flex-basis: var(--space-5);
+      min-height: var(--space-5);
+    }
+
+    .lane.section,
+    :host([compact]) .lane.section {
+      flex: none;
+      height: var(--control-sm);
+      min-height: 0;
+    }
+
+    .lane.axis,
+    :host([compact]) .lane.axis {
+      flex: none;
+      height: var(--space-6);
+      min-height: 0;
+    }
+
+    .lane.away {
+      opacity: var(--opacity-disabled);
+    }
+
+    .head {
+      position: sticky;
+      inset-inline-start: 0;
+      z-index: var(--z-raised);
+      flex: none;
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      box-sizing: border-box;
+      width: var(--timeline-head-width, var(--panel-tooltip));
+      overflow: hidden;
+      background: var(--color-bg);
+    }
+
+    :host([compact]) .note {
+      display: none;
+    }
+
+    .track {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+    }
+
+    ui-tooltip {
+      position: absolute;
+      inset-block: 20%;
+      inset-inline-start: min(calc(var(--at) * 100%), calc(100% - var(--space-1)));
+      width: max(var(--space-1), calc(var(--span) * 100% - var(--border-width-strong)));
+    }
+
+    ui-tooltip.failed {
+      min-width: var(--space-4);
+    }
+
+    .section ui-tooltip {
+      inset-block: var(--space-0-5);
+      min-width: var(--space-4);
+    }
+
+    ui-timeline-bar {
+      flex: 1;
+    }
+
+    .rest {
+      position: absolute;
+      inset-block: 0;
+      inset-inline-start: calc(var(--at) * 100%);
+      width: calc(var(--span) * 100%);
+      background: var(--color-card);
+    }
+
+    .tick {
+      position: absolute;
+      inset-block-start: var(--space-0-5);
+      inset-inline-start: calc(var(--at) * 100%);
+      transform: translateX(-50%);
+      white-space: nowrap;
+    }
+
+    .now {
+      position: absolute;
+      inset-block: 0;
+      inset-inline-start: calc(var(--at) * 100%);
+      border-inline-start: var(--border-width) dashed var(--color-fg-muted);
+      pointer-events: none;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .lane {
+        transition: none;
+      }
+    }
+  </style>
+  <ui-scroll axis="x" exportparts="scroll"><div class="lanes" part="lanes" role="group"></div></ui-scroll>
+  <ui-empty-state part="empty" hidden></ui-empty-state>
+`;
+
+const REST = 45; // seconds that a shortened pause still takes on the axis
+const UNITS = [10, 30, 60, 120, 300, 600, 900, 1800, 3600, 7200, 14400, 43200, 86400];
+
+const list = (host, name) => {
+  try {
+    const value = JSON.parse(host.getAttribute(name) || '[]');
+    return Array.isArray(value) ? value : [];
+  } catch {
+    return [];
+  }
+};
+
+const make = (tag, className = '') => Object.assign(document.createElement(tag), { className });
+
+/**
+ * Timeline Organism: who did what when, in one lane per track on a shared time axis. Times are seconds since 1970.
+ * Elements are kept between updates, so focus and an open tooltip survive while work goes on.
+ */
+export class UiTimeline extends HTMLElement {
+  static observedAttributes = ['aria-label', 'tracks', 'items', 'sections', 'sections-label', 'value', 'section', 'track', 'now', 'max-gap', 'min-span', 'empty-text'];
+
+  #lanes;
+  #bars = new Map();
+  #queued = false;
+  #items = [];
+  #parts = [];
+  #total = 1;
+  #focus = null;
+
+  constructor() {
+    super();
+    const shadow = this.attachShadow({ mode: 'open' });
+    shadow.appendChild(TEMPLATE.content.cloneNode(true));
+    this.#lanes = shadow.querySelector('.lanes');
+    this.#lanes.addEventListener('keydown', (event) => this.#onKey(event));
+    this.#lanes.addEventListener('focusin', (event) => {
+      const id = event.target.closest('ui-timeline-bar')?.dataset.item;
+      if (id !== undefined) this.#rove(id);
+    });
+    this.#lanes.addEventListener('ui-press', (event) => {
+      event.stopPropagation();
+      const { item, section } = event.target.dataset;
+      if (item !== undefined) this.#choose(item);
+      else this.#emit('ui-section', section);
+    });
+  }
+
+  connectedCallback() {
+    this.#draw();
+  }
+
+  attributeChangedCallback() {
+    if (this.#queued || !this.isConnected) return;
+    this.#queued = true;
+    queueMicrotask(() => { this.#queued = false; this.#draw(); });
+  }
+
+  #emit(name, value) {
+    this.dispatchEvent(new CustomEvent(name, { detail: { value }, bubbles: true, composed: true }));
+  }
+
+  #choose(id) {
+    this.setAttribute('value', id);
+    this.#emit('ui-change', id);
+  }
+
+  #onKey(event) {
+    const id = event.target.closest('ui-timeline-bar')?.dataset.item;
+    if (id === undefined || event.altKey || event.ctrlKey || event.metaKey) return;
+    const at = this.#items.findIndex((i) => String(i.id) === id);
+    const to = { ArrowLeft: at - 1, ArrowRight: at + 1, Home: 0, End: this.#items.length - 1 }[event.key];
+    if (to === undefined) return;
+    event.preventDefault();
+    const next = this.#items[to];
+    if (!next) return;
+    this.#bars.get(`i${next.id}`).bar.focus();
+    if (this.getAttribute('value')) this.#choose(String(next.id));
+  }
+
+  /** One tab stop for all bars: the focused one, else the chosen one, else the last. */
+  #rove(id) {
+    this.#focus = id;
+    for (const item of this.#items) this.#bars.get(`i${item.id}`)?.bar.toggleAttribute('data-stop', String(item.id) === id);
+    for (const { bar } of this.#bars.values()) {
+      if (bar.dataset.item === undefined || bar.hasAttribute('data-stop')) bar.removeAttribute('tabindex');
+      else bar.setAttribute('tabindex', '-1');
+    }
+  }
+
+  #measure(now) {
+    const gap = Number(this.getAttribute('max-gap')) || Infinity;
+    const parts = [];
+    for (const { start, end } of this.#items) {
+      const last = parts.at(-1);
+      if (last && start - last.b <= gap) last.b = Math.max(last.b, end);
+      else parts.push({ a: start, b: end });
+    }
+    if (now !== null && parts.length && now - parts.at(-1).b <= gap) parts.at(-1).b = Math.max(parts.at(-1).b, now);
+    let x = 0;
+    for (const p of parts) { p.x = x; x += p.b - p.a + REST; }
+    this.#parts = parts;
+    this.#total = Math.max(60, Number(this.getAttribute('min-span')) || 0, x - REST);
+  }
+
+  #where(time) {
+    const p = this.#parts.findLast((q) => q.a <= time) ?? this.#parts[0];
+    return (p.x + Math.min(Math.max(time, p.a), p.b) - p.a) / this.#total;
+  }
+
+  #put(element, from, to = from) {
+    element.style.setProperty('--at', this.#where(from).toFixed(5));
+    element.style.setProperty('--span', (this.#where(to) - this.#where(from)).toFixed(5));
+  }
+
+  #lane(key, className) {
+    let lane = this.#lanes.querySelector(`[data-lane="${CSS.escape(key)}"]`);
+    if (!lane) {
+      lane = make('div', `lane ${className}`);
+      lane.dataset.lane = key;
+      lane.append(make('div', 'head'), make('div', 'track'));
+    }
+    return lane;
+  }
+
+  #text(className, text, tone) {
+    const element = document.createElement('ui-text');
+    element.className = className;
+    element.setAttribute('variant', className === 'label' ? 'small' : 'caption');
+    if (tone) element.setAttribute('tone', tone);
+    element.setAttribute('truncate', '');
+    element.textContent = text;
+    return element;
+  }
+
+  #bar(key, track, { label, text, tone, state = 'done', section }) {
+    let entry = this.#bars.get(key);
+    if (!entry) {
+      entry = { tip: document.createElement('ui-tooltip'), bar: document.createElement('ui-timeline-bar') };
+      entry.tip.append(entry.bar);
+      if (section !== undefined) { entry.bar.setAttribute('variant', 'section'); entry.bar.dataset.section = section; } else entry.bar.dataset.item = key.slice(1);
+      this.#bars.set(key, entry);
+    }
+    const put = (el, name, value) => { if (el.getAttribute(name) !== value) el.setAttribute(name, value); };
+    put(entry.tip, 'text', text || label);
+    entry.tip.className = state;
+    put(entry.bar, 'label', label);
+    put(entry.bar, 'state', state);
+    if (tone) put(entry.bar, 'tone', String(tone));
+    if (entry.tip.parentNode !== track) track.append(entry.tip);
+    return entry;
+  }
+
+  #draw() {
+    const given = this.hasAttribute('now') ? Number(this.getAttribute('now')) : null;
+    const tracks = list(this, 'tracks');
+    const known = new Set(tracks.map((t) => t.id));
+    this.#items = list(this, 'items').filter((i) => known.has(i.track) && Number.isFinite(i.start))
+      .map((i) => ({ ...i, live: i.end == null, end: Math.max(i.start + 1, i.end ?? given ?? i.start) }))
+      .sort((p, q) => p.start - q.start);
+    const empty = this.shadowRoot.querySelector('ui-empty-state');
+    empty.hidden = this.#items.length > 0;
+    empty.setAttribute('text', this.getAttribute('empty-text') || 'Nothing has happened yet.');
+    this.shadowRoot.querySelector('ui-scroll').hidden = !this.#items.length;
+    this.shadowRoot.querySelector('ui-scroll').setAttribute('aria-label', this.getAttribute('aria-label') || 'Timeline');
+    if (!this.#items.length) { this.#lanes.replaceChildren(); this.#bars.clear(); return; }
+
+    this.#measure(given);
+    this.#lanes.setAttribute('aria-label', this.getAttribute('aria-label') || 'Timeline');
+    const wanted = [];
+    const used = new Set();
+    const sections = list(this, 'sections').filter((s) => Number.isFinite(s.start));
+    if (sections.length) {
+      const lane = this.#lane('sections', 'section');
+      lane.firstChild.replaceChildren(this.#text('label', this.getAttribute('sections-label') || 'Sections', 'muted'));
+      for (const s of sections) {
+        const { tip, bar } = this.#bar(`s${s.id}`, lane.lastChild, { label: s.label, text: s.text, section: String(s.id) });
+        bar.toggleAttribute('selected', String(s.id) === this.getAttribute('section'));
+        this.#put(tip, s.start, s.end ?? given ?? s.start);
+        used.add(`s${s.id}`);
+      }
+      wanted.push(lane);
+    }
+    for (const track of tracks) {
+      const lane = this.#lane(`t${track.id}`, '');
+      const head = lane.firstChild;
+      const shape = JSON.stringify([track.label, track.note, track.active]);
+      if (head.dataset.shape !== shape) {
+        head.dataset.shape = shape;
+        const slot = document.createElement('slot');
+        slot.name = `track-${track.id}`;
+        const words = make('div');
+        words.append(this.#text('label', track.label), ...(track.note ? [this.#text('note', track.note, track.active ? 'success' : 'muted')] : []));
+        const icon = document.createElement('slot');
+        icon.name = `icon-${track.id}`;
+        slot.append(icon, words);
+        head.replaceChildren(slot);
+      }
+      const only = this.getAttribute('track');
+      lane.classList.toggle('away', Boolean(only) && only !== String(track.id));
+      for (const item of this.#items.filter((i) => i.track === track.id)) {
+        const key = `i${item.id}`;
+        const { tip, bar } = this.#bar(key, lane.lastChild, { label: item.label, text: item.text, tone: track.tone, state: item.live ? 'live' : item.state });
+        bar.toggleAttribute('selected', String(item.id) === this.getAttribute('value'));
+        this.#put(tip, item.start, item.end);
+        used.add(key);
+      }
+      wanted.push(lane);
+    }
+    for (const [key, { tip }] of this.#bars) if (!used.has(key)) { tip.remove(); this.#bars.delete(key); }
+
+    const axis = this.#lane('axis', 'axis');
+    this.#ticks(axis.lastChild);
+    wanted.push(axis);
+    this.#rests(wanted.filter((lane) => lane !== axis));
+    for (const lane of [...this.#lanes.children]) if (!wanted.includes(lane)) lane.remove();
+    wanted.forEach((lane, n) => { if (this.#lanes.children[n] !== lane) this.#lanes.insertBefore(lane, this.#lanes.children[n] ?? null); });
+
+    const still = this.#items.find((i) => String(i.id) === this.#focus) ?? this.#items.find((i) => String(i.id) === this.getAttribute('value')) ?? this.#items.at(-1);
+    this.#rove(String(still.id));
+  }
+
+  #rests(lanes) {
+    const last = this.#parts.at(-1);
+    const now = this.hasAttribute('now') ? Math.min(Number(this.getAttribute('now')), last.b) : null;
+    for (const lane of lanes) {
+      const track = lane.lastChild;
+      for (const old of track.querySelectorAll('.rest, .now')) old.remove();
+      for (const p of this.#parts.slice(1)) {
+        const rest = make('span', 'rest');
+        rest.style.setProperty('--at', (p.x - REST) / this.#total);
+        rest.style.setProperty('--span', REST / this.#total);
+        track.prepend(rest);
+      }
+      if (now !== null) {
+        const line = make('span', 'now');
+        this.#put(line, now);
+        track.append(line);
+      }
+    }
+  }
+
+  #ticks(track) {
+    const unit = UNITS.find((u) => this.#total / u <= 8) ?? UNITS.at(-1);
+    const ticks = [];
+    for (const p of this.#parts) {
+      for (let t = Math.ceil(p.a / unit) * unit; t <= p.b; t += unit) {
+        if (!ticks.length || this.#where(t) - this.#where(ticks.at(-1)) > 0.08) ticks.push(t);
+      }
+    }
+    const clock = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', ...(unit < 60 ? { second: '2-digit' } : {}) });
+    track.replaceChildren(...ticks.filter((t) => this.#where(t) > 0.02 && this.#where(t) < 0.98).map((t) => {
+      const tick = this.#text('tick', clock.format(t * 1000), 'muted');
+      this.#put(tick, t);
+      return tick;
+    }));
+  }
+}
+
+if (!customElements.get('ui-timeline')) {
+  customElements.define('ui-timeline', UiTimeline);
+}

@@ -74,6 +74,8 @@
     "UiTrend",
     "UiVideo",
     "UiVisuallyHidden",
+    "UiTimelineBar",
+    "UiCue",
     "UiField",
     "UiSearchBar",
     "UiMediaCard",
@@ -96,6 +98,7 @@
     "UiDrawer",
     "UiToast",
     "UiTable",
+    "UiTimeline",
     "PageShell",
     "CatalogLayout",
     "DetailLayout",
@@ -190,6 +193,7 @@
         "ui-code",
         "ui-color-input",
         "ui-counter",
+        "ui-cue",
         "ui-disclosure",
         "ui-divider",
         "ui-dot",
@@ -240,6 +244,7 @@
         "ui-text",
         "ui-textarea",
         "ui-time",
+        "ui-timeline-bar",
         "ui-tooltip",
         "ui-trend",
         "ui-video",
@@ -294,6 +299,7 @@
         "ui-navbar",
         "ui-popover",
         "ui-table",
+        "ui-timeline",
         "ui-toast"
       ]
     },
@@ -4521,6 +4527,29 @@
       "example": "<ui-counter value=\"120\" label=\"unread\"></ui-counter>"
     },
     {
+      "tag": "ui-cue",
+      "tier": "atoms",
+      "module": "src/atoms/ui-cue.js",
+      "className": "UiCue",
+      "description": "Interface sound Atom: invisible, plays a short glass bell for a change of state, with one note per tone. Call play(name, { tone }) with select, start, done, fail, success, attention or complete.",
+      "composes": [],
+      "attributes": {
+        "volume": {
+          "type": "number",
+          "default": 60
+        },
+        "muted": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "slots": [],
+      "events": [],
+      "parts": [],
+      "accessibility": "Hidden from assistive technology. It only adds to what is visible, so the page must say the same in text. Offer a way to mute it, and leave it muted until the user turns sound on.",
+      "example": "<ui-cue volume=\"60\"></ui-cue>"
+    },
+    {
       "tag": "ui-disclosure",
       "tier": "atoms",
       "module": "src/atoms/ui-disclosure.js",
@@ -6758,6 +6787,72 @@
       "textOnly": true
     },
     {
+      "tag": "ui-timeline-bar",
+      "tier": "atoms",
+      "module": "src/atoms/ui-timeline-bar.js",
+      "className": "UiTimelineBar",
+      "description": "Timeline bar Atom: one stretch of time that can be chosen, finished, running or failed.",
+      "composes": [],
+      "attributes": {
+        "label": {
+          "type": "string",
+          "default": ""
+        },
+        "state": {
+          "type": "enum",
+          "values": [
+            "done",
+            "live",
+            "failed"
+          ],
+          "default": "done"
+        },
+        "tone": {
+          "type": "enum",
+          "values": [
+            "neutral",
+            "1",
+            "2",
+            "3",
+            "4",
+            "5",
+            "6",
+            "7",
+            "8",
+            "9",
+            "10"
+          ],
+          "default": "neutral"
+        },
+        "variant": {
+          "type": "enum",
+          "values": [
+            "bar",
+            "section"
+          ],
+          "default": "bar"
+        },
+        "selected": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "slots": [],
+      "events": [
+        {
+          "name": "ui-press",
+          "detail": null,
+          "bubbles": true,
+          "composed": true
+        }
+      ],
+      "parts": [
+        "bar"
+      ],
+      "accessibility": "A native button named by its label and state; the chosen one is pressed. A failed bar shows a cross, so colour is never the only signal.",
+      "example": "<ui-timeline-bar label=\"Build\" state=\"failed\" tone=\"3\"></ui-timeline-bar>"
+    },
+    {
       "tag": "ui-tooltip",
       "tier": "atoms",
       "module": "src/atoms/ui-tooltip.js",
@@ -8066,6 +8161,106 @@
       ],
       "accessibility": "Keeps native table semantics, wraps the table in a labelled region and makes that region a keyboard stop only while it overflows.",
       "example": "<ui-table aria-label=\"Repositories\"><table><thead><tr><th scope=\"col\">Name</th></tr></thead><tbody><tr><td>lumen</td></tr></tbody></table></ui-table>"
+    },
+    {
+      "tag": "ui-timeline",
+      "tier": "organisms",
+      "module": "src/organisms/ui-timeline.js",
+      "className": "UiTimeline",
+      "description": "Timeline Organism: who did what when, in one lane per track on a shared time axis that also grows while work goes on.",
+      "composes": [
+        "ui-empty-state",
+        "ui-scroll",
+        "ui-text",
+        "ui-timeline-bar",
+        "ui-tooltip"
+      ],
+      "attributes": {
+        "aria-label": {
+          "type": "string",
+          "default": "Timeline"
+        },
+        "tracks": {
+          "type": "json",
+          "default": "[]",
+          "description": "[{id, label, note?, tone?, active?}]"
+        },
+        "items": {
+          "type": "json",
+          "default": "[]",
+          "description": "[{id, track, start, end?, label, text?, state?}] with times in seconds since 1970; without an end it is running."
+        },
+        "sections": {
+          "type": "json",
+          "default": "[]",
+          "description": "[{id, label, start, end?, text?}] shown above the lanes."
+        },
+        "sections-label": {
+          "type": "string",
+          "default": "Sections"
+        },
+        "value": {
+          "type": "string",
+          "default": null
+        },
+        "section": {
+          "type": "string",
+          "default": null
+        },
+        "track": {
+          "type": "string",
+          "default": null
+        },
+        "now": {
+          "type": "number",
+          "default": null
+        },
+        "max-gap": {
+          "type": "number",
+          "default": null
+        },
+        "min-span": {
+          "type": "number",
+          "default": null
+        },
+        "compact": {
+          "type": "boolean",
+          "default": false
+        },
+        "empty-text": {
+          "type": "string",
+          "default": "Nothing has happened yet."
+        }
+      },
+      "slots": [
+        "icon-<track-id>",
+        "track-<track-id>"
+      ],
+      "events": [
+        {
+          "name": "ui-change",
+          "detail": {
+            "value": "string"
+          },
+          "bubbles": true,
+          "composed": true
+        },
+        {
+          "name": "ui-section",
+          "detail": {
+            "value": "string"
+          },
+          "bubbles": true,
+          "composed": true
+        }
+      ],
+      "parts": [
+        "scroll",
+        "lanes",
+        "empty"
+      ],
+      "accessibility": "All bars share one tab stop; left, right, Home and End walk through them in order of time, and also choose once one is chosen. Each bar is named by its label and state and explained in a tooltip. Updates keep the focus.",
+      "example": "<ui-timeline aria-label=\"Run\" tracks='[{\"id\":\"build\",\"label\":\"Builder\",\"tone\":3}]' items='[{\"id\":1,\"track\":\"build\",\"start\":0,\"end\":300,\"label\":\"Build\"}]'></ui-timeline>"
     },
     {
       "tag": "ui-toast",
