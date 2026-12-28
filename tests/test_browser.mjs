@@ -947,6 +947,33 @@ async function main() {
     })()`);
     const stacked = { apart: true, reused: true, full: true, inside: true, seen: true };
     assert.deepEqual(stack, { wide: stacked, low: stacked }, 'Overlapping work of one track is stacked');
+    const reuse = await cdp.eval(`(async () => {
+      const t = document.getElementById('test-timeline');
+      const old = t.getAttribute('items');
+      const bar = (id) => t.shadowRoot.querySelector('ui-timeline-bar[data-item="' + id + '"]');
+      const toned = bar(1).getAttribute('tone');
+      t.setAttribute('items', JSON.stringify([{ id: 1, track: 'b', start: 0, end: 600, label: 'One' }]));
+      ${settle}
+      const neutral = !bar(1).hasAttribute('tone');
+      t.setAttribute('sections', JSON.stringify([{ id: 'x', label: 'X', start: 0, end: 100 }, { id: 'z', label: 'Z', start: 200, end: 500 }, { id: 'y', label: 'Y', start: 200, end: 600 }]));
+      const look = () => {
+        const [x, y, z] = ['x', 'y', 'z'].map((id) => t.shadowRoot.querySelector('ui-timeline-bar[data-section="' + id + '"]').getBoundingClientRect());
+        const lane = t.shadowRoot.querySelector('[data-lane="sections"]').getBoundingClientRect();
+        return { apart: z.bottom <= y.top, full: x.height > y.height * 1.5, inside: z.top >= lane.top && y.bottom <= lane.bottom, seen: Math.min(y.height, z.height) >= 14 };
+      };
+      ${settle}
+      const wide = look();
+      t.setAttribute('compact', '');
+      ${settle}
+      const low = look();
+      t.removeAttribute('compact');
+      t.removeAttribute('sections');
+      t.setAttribute('items', old);
+      ${settle}
+      return { toned, neutral, wide, low };
+    })()`);
+    const rowed = { apart: true, full: true, inside: true, seen: true };
+    assert.deepEqual(reuse, { toned: '3', neutral: true, wide: rowed, low: rowed }, 'A bar drops the colour of its old track, and overlapping sections are stacked');
     const pause = await cdp.eval(`(async () => {
       const t = document.getElementById('test-timeline');
       t.setAttribute('items', JSON.stringify([{ id: 1, track: 'a', start: 0, end: 600, label: 'One' }, { id: 2, track: 'a', start: 90000, end: 90600, label: 'Two' }]));

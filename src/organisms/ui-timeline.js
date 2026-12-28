@@ -58,8 +58,13 @@ TEMPLATE.innerHTML = `
     .lane.section,
     :host([compact]) .lane.section {
       flex: none;
-      height: var(--control-sm);
+      height: calc(var(--control-sm) * var(--rows, 1));
       min-height: 0;
+      max-height: none;
+    }
+
+    :host([compact]) .lane.section {
+      height: max(var(--control-sm), var(--space-6) * var(--rows, 1));
     }
 
     .lane.axis,
@@ -115,8 +120,7 @@ TEMPLATE.innerHTML = `
     }
 
     .section ui-tooltip {
-      inset-block: var(--space-0-5);
-      height: auto;
+      --_edge: var(--space-0-5);
       min-width: var(--space-4);
     }
 
@@ -262,7 +266,7 @@ export class UiTimeline extends HTMLElement {
     this.#total = Math.max(60, Number(this.getAttribute('min-span')) || 0, x - REST);
   }
 
-  /** Items of one track that overlap each get a row of their own: {id: [row, rows]}. A second of overlap is only rounding. */
+  /** Items of one lane, in order of time, that overlap each get a row of their own: {id: [row, rows]}. A second of overlap is only rounding. */
   #stack(items) {
     const places = new Map();
     let group = [];
@@ -287,6 +291,15 @@ export class UiTimeline extends HTMLElement {
   #put(element, from, to = from) {
     element.style.setProperty('--at', this.#where(from).toFixed(5));
     element.style.setProperty('--span', (this.#where(to) - this.#where(from)).toFixed(5));
+  }
+
+  #row(tip, [row, of]) {
+    tip.style.setProperty('--row', row);
+    tip.style.setProperty('--of', of);
+  }
+
+  #rows(lane, places) {
+    lane.style.setProperty('--rows', Math.max(1, ...[...places.values()].map(([, of]) => of)));
   }
 
   #lane(key, className) {
@@ -323,6 +336,7 @@ export class UiTimeline extends HTMLElement {
     put(entry.bar, 'label', label);
     put(entry.bar, 'state', state);
     if (tone) put(entry.bar, 'tone', String(tone));
+    else entry.bar.removeAttribute('tone');
     if (entry.tip.parentNode !== track) track.append(entry.tip);
     return entry;
   }
@@ -346,14 +360,18 @@ export class UiTimeline extends HTMLElement {
     this.#lanes.setAttribute('aria-label', this.getAttribute('aria-label') || 'Timeline');
     const wanted = [];
     const used = new Set();
-    const sections = list(this, 'sections').filter((s) => Number.isFinite(s.start));
+    const sections = list(this, 'sections').filter((s) => Number.isFinite(s.start))
+      .map((s) => ({ ...s, end: s.end ?? given ?? s.start })).sort((p, q) => p.start - q.start);
     if (sections.length) {
       const lane = this.#lane('sections', 'section');
       lane.firstChild.replaceChildren(this.#text('label', this.getAttribute('sections-label') || 'Sections', 'muted'));
+      const places = this.#stack(sections);
+      this.#rows(lane, places);
       for (const s of sections) {
         const { tip, bar } = this.#bar(`s${s.id}`, lane.lastChild, { label: s.label, text: s.text, section: String(s.id) });
         bar.toggleAttribute('selected', String(s.id) === this.getAttribute('section'));
-        this.#put(tip, s.start, s.end ?? given ?? s.start);
+        this.#put(tip, s.start, s.end);
+        this.#row(tip, places.get(s.id));
         used.add(`s${s.id}`);
       }
       wanted.push(lane);
@@ -377,16 +395,14 @@ export class UiTimeline extends HTMLElement {
       lane.classList.toggle('away', Boolean(only) && only !== String(track.id));
       const items = this.#items.filter((i) => i.track === track.id);
       const places = this.#stack(items);
-      lane.style.setProperty('--rows', Math.max(1, ...[...places.values()].map(([, of]) => of)));
+      this.#rows(lane, places);
       for (const item of items) {
         const key = `i${item.id}`;
         const { tip, bar } = this.#bar(key, lane.lastChild, { label: item.label, text: item.text, tone: track.tone, state: item.live ? 'live' : item.state });
         bar.toggleAttribute('selected', String(item.id) === this.getAttribute('value'));
         this.#put(tip, item.start, item.end);
-        const [row, of] = places.get(item.id);
-        tip.style.setProperty('--row', row);
-        tip.style.setProperty('--of', of);
-        tip.classList.toggle('stacked', of > 1);
+        this.#row(tip, places.get(item.id));
+        tip.classList.toggle('stacked', places.get(item.id)[1] > 1);
         used.add(key);
       }
       wanted.push(lane);
