@@ -44,15 +44,15 @@ TEMPLATE.innerHTML = `
     .lane {
       flex: 1 1 var(--control-lg);
       display: flex;
-      min-height: var(--control-md);
-      max-height: calc(var(--control-xl) * 1.5);
+      min-height: max(var(--control-md), var(--rows, 1) * var(--space-5));
+      max-height: calc(var(--control-xl) * 1.5 * var(--rows, 1));
       border-block-start: var(--border-width) solid var(--color-border);
       transition: opacity var(--duration-fast) var(--ease-standard);
     }
 
     :host([compact]) .lane {
       flex-basis: var(--space-5);
-      min-height: var(--space-5);
+      min-height: max(var(--space-5), var(--rows, 1) * var(--space-3));
     }
 
     .lane.section,
@@ -99,9 +99,15 @@ TEMPLATE.innerHTML = `
 
     ui-tooltip {
       position: absolute;
-      inset-block: 20%;
+      --_edge: 20%;
+      inset-block: calc(var(--_edge) + (100% - 2 * var(--_edge)) * var(--row, 0) / var(--of, 1)) auto;
+      height: calc((100% - 2 * var(--_edge)) / var(--of, 1) - var(--border-width-strong));
       inset-inline-start: min(calc(var(--at) * 100%), calc(100% - var(--space-1)));
       width: max(var(--space-1), calc(var(--span) * 100% - var(--border-width-strong)));
+    }
+
+    ui-tooltip.stacked {
+      --_edge: 8%;
     }
 
     ui-tooltip.failed {
@@ -110,6 +116,7 @@ TEMPLATE.innerHTML = `
 
     .section ui-tooltip {
       inset-block: var(--space-0-5);
+      height: auto;
       min-width: var(--space-4);
     }
 
@@ -255,6 +262,23 @@ export class UiTimeline extends HTMLElement {
     this.#total = Math.max(60, Number(this.getAttribute('min-span')) || 0, x - REST);
   }
 
+  /** Items of one track that overlap each get a row of their own: {id: [row, rows]}. A second of overlap is only rounding. */
+  #stack(items) {
+    const places = new Map();
+    let group = [];
+    let ends = [];
+    const close = () => { for (const [id, row] of group) places.set(id, [row, ends.length]); group = []; ends = []; };
+    for (const { id, start, end } of items) {
+      if (ends.every((e) => e <= start + 1)) close();
+      const free = ends.findIndex((e) => e <= start + 1);
+      const row = free < 0 ? ends.length : free;
+      ends[row] = end;
+      group.push([id, row]);
+    }
+    close();
+    return places;
+  }
+
   #where(time) {
     const p = this.#parts.findLast((q) => q.a <= time) ?? this.#parts[0];
     return (p.x + Math.min(Math.max(time, p.a), p.b) - p.a) / this.#total;
@@ -351,11 +375,18 @@ export class UiTimeline extends HTMLElement {
       }
       const only = this.getAttribute('track');
       lane.classList.toggle('away', Boolean(only) && only !== String(track.id));
-      for (const item of this.#items.filter((i) => i.track === track.id)) {
+      const items = this.#items.filter((i) => i.track === track.id);
+      const places = this.#stack(items);
+      lane.style.setProperty('--rows', Math.max(1, ...[...places.values()].map(([, of]) => of)));
+      for (const item of items) {
         const key = `i${item.id}`;
         const { tip, bar } = this.#bar(key, lane.lastChild, { label: item.label, text: item.text, tone: track.tone, state: item.live ? 'live' : item.state });
         bar.toggleAttribute('selected', String(item.id) === this.getAttribute('value'));
         this.#put(tip, item.start, item.end);
+        const [row, of] = places.get(item.id);
+        tip.style.setProperty('--row', row);
+        tip.style.setProperty('--of', of);
+        tip.classList.toggle('stacked', of > 1);
         used.add(key);
       }
       wanted.push(lane);
