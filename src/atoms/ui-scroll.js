@@ -40,13 +40,15 @@ TEMPLATE.innerHTML = `
 
 /**
  * Scroll area Atom that is a keyboard stop only while it overflows.
+ * With `follow` it stays at the newest end, until the reader scrolls back.
  */
 export class UiScroll extends HTMLElement {
-  static observedAttributes = ['aria-label'];
+  static observedAttributes = ['aria-label', 'follow'];
 
   #scroll;
   #slot;
-  #observer = new ResizeObserver(() => this.#syncFocusable());
+  #observer = new ResizeObserver(() => { this.#syncFocusable(); this.#follow(); });
+  #atEnd = true;
 
   constructor() {
     super();
@@ -55,10 +57,15 @@ export class UiScroll extends HTMLElement {
     this.#scroll = shadow.querySelector('.scroll');
     this.#slot = shadow.querySelector('slot');
     this.#slot.addEventListener('slotchange', () => this.#observe());
+    this.#scroll.addEventListener('scroll', () => {
+      const { scrollLeft, scrollTop, scrollWidth, scrollHeight, clientWidth, clientHeight } = this.#scroll;
+      this.#atEnd = scrollWidth - clientWidth - scrollLeft < 8 && scrollHeight - clientHeight - scrollTop < 8;
+    }, { passive: true });
   }
 
   attributeChangedCallback() {
     this.#sync();
+    this.#follow();
   }
 
   connectedCallback() {
@@ -76,6 +83,12 @@ export class UiScroll extends HTMLElement {
     this.#observer.observe(this.#scroll);
     // Flattened, so content passed on through an outer slot counts too.
     for (const el of this.#slot.assignedElements({ flatten: true })) this.#observer.observe(el);
+  }
+
+  #follow() {
+    if (!this.hasAttribute('follow') || !this.#atEnd) return;
+    this.#scroll.scrollLeft = this.#scroll.scrollWidth;
+    this.#scroll.scrollTop = this.#scroll.scrollHeight;
   }
 
   #syncFocusable() {

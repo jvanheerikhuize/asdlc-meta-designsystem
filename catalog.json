@@ -6040,6 +6040,11 @@
         "aria-label": {
           "type": "string",
           "default": "Scrollable"
+        },
+        "follow": {
+          "type": "boolean",
+          "default": false,
+          "description": "Stays at the newest end until the reader scrolls back."
         }
       },
       "slots": [

@@ -928,6 +928,19 @@ async function main() {
     const pause = await cdp.eval(`(async () => {
       const t = document.getElementById('test-timeline');
       t.setAttribute('items', JSON.stringify([{ id: 1, track: 'a', start: 0, end: 600, label: 'One' }, { id: 2, track: 'a', start: 90000, end: 90600, label: 'Two' }]));
+      t.style.setProperty('--timeline-min-width', '1600px');
+      ${settle}
+      const area = t.shadowRoot.querySelector('ui-scroll').shadowRoot.querySelector('.scroll');
+      const left = () => area.scrollWidth - area.clientWidth - area.scrollLeft;
+      const newest = area.scrollWidth > area.clientWidth && left() < 2;
+      area.scrollLeft = 100;
+      ${settle}
+      t.setAttribute('now', '90700');
+      t.style.width = '780px';
+      ${settle}
+      const stays = area.scrollLeft === 100;
+      t.style.removeProperty('--timeline-min-width');
+      t.style.width = '800px';
       t.removeAttribute('now');
       t.setAttribute('max-gap', '300');
       t.setAttribute('compact', '');
@@ -939,9 +952,9 @@ async function main() {
       ${settle}
       const empty = !t.shadowRoot.querySelector('ui-empty-state').hidden;
       t.remove();
-      return { short: b.left - a.right < a.width / 5, same: Math.abs(a.width - b.width) < 2, lanes, empty };
+      return { short: b.left - a.right < a.width / 5, same: Math.abs(a.width - b.width) < 2, lanes, empty, newest, stays };
     })()`);
-    assert.deepEqual(pause, { short: true, same: true, lanes: true, empty: true });
+    assert.deepEqual(pause, { short: true, same: true, lanes: true, empty: true, newest: true, stays: true });
 
     // 6d. Interface sounds can be heard, stay quiet and obey mute (REQ-0011)
     const cues = await cdp.eval(`(async () => {
