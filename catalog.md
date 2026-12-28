@@ -146,7 +146,7 @@ One foundational HTML element each, with local state only.
 | `<ui-ratio>` | — | `ratio` (`square`\|`photo`\|`classic`\|`video`\|`wide`\|`poster`\|`portrait`) | default | — | `frame` |
 | `<ui-ring>` | — | `value`, `max`, `size` (`sm`\|`md`\|`lg`), `variant` (`accent`\|`success`\|`warning`\|`danger`), `aria-label` | — | — | `ring` |
 | `<ui-scrim>` | — | `tone` (`default`\|`soft`\|`media`), `contained` | — | — | `scrim` |
-| `<ui-scroll>` | — | `axis` (`y`\|`x`\|`both`), `aria-label` | default | — | `scroll` |
+| `<ui-scroll>` | — | `axis` (`y`\|`x`\|`both`), `aria-label`, `follow` | default | — | `scroll` |
 | `<ui-select>` | — | `options` (JSON array), `value`, `disabled`, `invalid`, `name`, `aria-label` | — | `ui-change` | `wrapper`, `select`, `chevron` |
 | `<ui-skeleton>` | — | `variant` (`text`\|`rect`\|`circle`), `width`, `height`, `lines` | — | — | `skeleton` |
 | `<ui-skip-link>` | — | `target` | default | — | `link` |

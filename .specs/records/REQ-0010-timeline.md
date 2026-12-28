@@ -25,6 +25,10 @@ The design system MUST offer a Timeline Organism with one lane per track on a sh
 - When the Timeline is shown
 - Then the pause takes a short fixed stretch of the axis
 
+- Given running work on a Timeline that is wider than its space
+- When it is shown and time passes
+- Then the newest work is in view, until the reader scrolls back
+
 - Given a Timeline without items
 - When it is shown
 - Then it shows an empty message

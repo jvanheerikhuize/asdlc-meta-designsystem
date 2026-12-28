@@ -317,6 +317,7 @@ export class UiTimeline extends HTMLElement {
     this.shadowRoot.querySelector('ui-scroll').setAttribute('aria-label', this.getAttribute('aria-label') || 'Timeline');
     if (!this.#items.length) { this.#lanes.replaceChildren(); this.#bars.clear(); return; }
 
+    this.shadowRoot.querySelector('ui-scroll').toggleAttribute('follow', given !== null);
     this.#measure(given);
     this.#lanes.setAttribute('aria-label', this.getAttribute('aria-label') || 'Timeline');
     const wanted = [];
