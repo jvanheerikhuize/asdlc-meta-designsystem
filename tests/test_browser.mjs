@@ -974,6 +974,27 @@ async function main() {
     })()`);
     const rowed = { apart: true, full: true, inside: true, seen: true };
     assert.deepEqual(reuse, { toned: '3', neutral: true, wide: rowed, low: rowed }, 'A bar drops the colour of its old track, and overlapping sections are stacked');
+    const tall = await cdp.eval(`(async () => {
+      const t = document.getElementById('test-timeline');
+      const lane = () => Math.round(t.shadowRoot.querySelector('[data-lane="tb"]').getBoundingClientRect().height);
+      const inside = () => [...t.shadowRoot.querySelectorAll('.lane')].at(-1).getBoundingClientRect().bottom <= t.getBoundingClientRect().bottom + 1;
+      t.style.height = '400px';
+      ${settle}
+      const before = lane();
+      t.style.setProperty('--timeline-row-height', '110px');
+      ${settle}
+      const asked = lane();
+      t.setAttribute('compact', '');
+      t.style.height = '110px';
+      ${settle}
+      const low = { shrinks: lane() < 60, inside: inside() };
+      t.removeAttribute('compact');
+      t.style.removeProperty('--timeline-row-height');
+      t.style.height = '';
+      ${settle}
+      return { taller: asked > before + 20 && Math.abs(asked - 110) <= 2, low };
+    })()`);
+    assert.deepEqual(tall, { taller: true, low: { shrinks: true, inside: true } }, 'A page can ask for taller lanes');
     const pause = await cdp.eval(`(async () => {
       const t = document.getElementById('test-timeline');
       t.setAttribute('items', JSON.stringify([{ id: 1, track: 'a', start: 0, end: 600, label: 'One' }, { id: 2, track: 'a', start: 90000, end: 90600, label: 'Two' }]));
