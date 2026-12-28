@@ -42,16 +42,16 @@ TEMPLATE.innerHTML = `
     }
 
     .lane {
-      flex: 1 1 var(--control-lg);
+      flex: 1 1 var(--timeline-row-height, var(--control-lg));
       display: flex;
       min-height: max(var(--control-md), var(--rows, 1) * var(--space-5));
-      max-height: calc(var(--control-xl) * 1.5 * var(--rows, 1));
+      max-height: max(var(--timeline-row-height, var(--control-lg)), calc(var(--control-xl) * 1.5 * var(--rows, 1)));
       border-block-start: var(--border-width) solid var(--color-border);
       transition: opacity var(--duration-fast) var(--ease-standard);
     }
 
     :host([compact]) .lane {
-      flex-basis: var(--space-5);
+      flex-basis: var(--timeline-row-height, var(--space-5));
       min-height: max(var(--space-5), var(--rows, 1) * var(--space-3));
     }
 

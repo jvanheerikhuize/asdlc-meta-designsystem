@@ -6,7 +6,7 @@ because: [FCT-0010, FCT-0016]
 ---
 
 ## Statement
-The design system MUST offer a Timeline Organism with one lane per track on a shared time axis, built from a Timeline Bar Atom. It MUST show finished, running and failed work apart without relying on colour alone, stack work of one track that overlaps in time, show named sections above the lanes when given and stack those that overlap, shorten long pauses when asked, and keep focus and choice while new work arrives. It MUST fit in a low space without losing a lane.
+The design system MUST offer a Timeline Organism with one lane per track on a shared time axis, built from a Timeline Bar Atom. It MUST show finished, running and failed work apart without relying on colour alone, stack work of one track that overlaps in time, show named sections above the lanes when given and stack those that overlap, shorten long pauses when asked, and keep focus and choice while new work arrives. It MUST fit in a low space without losing a lane, and let the page ask for taller lanes where there is room.
 
 ## Acceptance
 - Given work with a start and an end on two tracks
@@ -24,6 +24,10 @@ The design system MUST offer a Timeline Organism with one lane per track on a sh
 - Given a bar whose track had a colour
 - When the bar comes to stand on a track without one
 - Then it takes the neutral colour
+
+- Given a page that asks for a lane height
+- When there is room for it
+- Then the lanes grow to that height, and in a low space they still shrink to fit
 
 - Given a running item and a bar that has focus
 - When time passes and new items arrive
