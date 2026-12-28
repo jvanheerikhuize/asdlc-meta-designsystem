@@ -8172,7 +8172,7 @@
       "tier": "organisms",
       "module": "src/organisms/ui-timeline.js",
       "className": "UiTimeline",
-      "description": "Timeline Organism: who did what when, in one lane per track on a shared time axis that also grows while work goes on. Work of one track that overlaps is stacked in its lane.",
+      "description": "Timeline Organism: who did what when, in one lane per track on a shared time axis that also grows while work goes on. Work of one track that overlaps is stacked in its lane, and so are overlapping sections.",
       "composes": [
         "ui-empty-state",
         "ui-scroll",
