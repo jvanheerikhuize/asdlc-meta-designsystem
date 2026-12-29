@@ -1041,7 +1041,7 @@ async function main() {
       cue.removeAttribute('muted');
       return { peaks, plays: [muted, cue.play('done'), cue.play('start'), cue.play('nonsense')] };
     })()`);
-    assert.equal(Object.keys(cues.peaks).length, 7);
+    assert.equal(Object.keys(cues.peaks).length, 8);
     for (const [name, peak] of Object.entries(cues.peaks)) assert.ok(peak > 0.02 && peak < 0.33, `${name}: ${peak}`);
     assert.deepEqual(cues.plays, [false, true, false, false]);
 
