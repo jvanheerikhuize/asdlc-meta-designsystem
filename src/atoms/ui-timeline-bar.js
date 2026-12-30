@@ -28,6 +28,7 @@ TEMPLATE.innerHTML = `
       display: block;
       box-sizing: border-box;
       container-type: size;
+      contain-intrinsic-block-size: 1lh; /* its height in a place that sets none */
       width: 100%;
       height: 100%;
       margin: 0;

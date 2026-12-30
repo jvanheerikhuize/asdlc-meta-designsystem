@@ -1020,6 +1020,7 @@ async function main() {
       t.setAttribute('now', '1000');
       ${settle}
       out.early = [bar(2).getAttribute('state'), pauses()];
+      out.clock = t.shadowRoot.querySelectorAll('.tick:not(.pause)').length > 2;
       t.setAttribute('now', '5640');
       ${settle}
       const line = t.shadowRoot.querySelector('.now').getBoundingClientRect();
@@ -1027,11 +1028,43 @@ async function main() {
       t.setAttribute('items', JSON.stringify([...wait, { id: 3, track: 'a', start: 5600, label: 'Builds on' }]));
       ${settle}
       out.beside = [bar(2).getAttribute('state'), bar(3).getAttribute('state'), pauses()];
+      t.setAttribute('items', JSON.stringify([wait[0], { ...wait[1], end: 5640 }]));
+      t.setAttribute('now', '5700');
+      ${settle}
+      out.ended = pauses();
+      const aside = { id: 3, track: 'a', start: 650, end: 900, label: 'Works aside' };
+      t.setAttribute('items', JSON.stringify([wait[0], { ...wait[1], end: 5640 }, aside, { id: 4, track: 'a', start: 5640, end: 5900, label: 'Merges' }]));
+      t.setAttribute('now', '5900');
+      ${settle}
+      out.aside = pauses();
+      t.setAttribute('items', JSON.stringify([{ ...wait[1], start: 0 }, { ...aside, start: 5000, end: 5100 }]));
+      t.setAttribute('now', '10000');
+      ${settle}
+      out.running = pauses();
+      t.setAttribute('items', JSON.stringify([{ ...wait[1], start: 0, end: 600 }, { ...aside, start: 5000, end: 5100 }]));
+      t.setAttribute('now', '5100');
+      ${settle}
+      out.idle = pauses();
+      const plain = Object.assign(document.createElement('div'), { innerHTML: '<ui-timeline-bar label="Build" state="failed"></ui-timeline-bar><ui-timeline-bar label="T1" variant="section"></ui-timeline-bar>' });
+      document.body.append(plain);
+      out.plain = [...plain.children].every((x) => x.getBoundingClientRect().height >= 16);
+      plain.remove();
       const busy = Array.from({ length: 14 }, (_, i) => ({ id: i, track: 'a', start: i * 5000, end: i * 5000 + 200 + i * 40, label: 'Works' }));
       t.setAttribute('items', JSON.stringify(busy));
       t.setAttribute('now', String(13 * 5000 + 800));
       out.overlap = [];
       for (const width of ['800px', '600px', '340px']) { t.style.width = width; ${settle} ${settle} out.overlap.push(overlap(), pauses().length > 0); }
+      t.style.width = '340px';
+      t.style.display = 'none';
+      t.setAttribute('now', String(13 * 5000 + 801));
+      ${settle}
+      t.style.display = '';
+      ${settle} ${settle}
+      out.shown = !overlap();
+      t.style.setProperty('--timeline-head-width', '200px');
+      ${settle} ${settle}
+      out.narrowed = !overlap();
+      t.style.removeProperty('--timeline-head-width');
       out.fewer = pauses().length < 13;
       t.setAttribute('max-gap', '20');
       t.setAttribute('items', JSON.stringify([{ id: 1, track: 'a', start: 0, end: 60, label: 'One' }, { id: 2, track: 'a', start: 85, end: 145, label: 'Two' }]));
@@ -1048,6 +1081,7 @@ async function main() {
     assert.deepEqual(details, {
       wide: ['whole', true, 'hidden', 'hidden', true], low: ['hidden', true], early: ['waiting', []], late: ['waiting', ['+83 min'], true, true], beside: ['waiting', 'live', ['+83 min']],
       overlap: [false, true, false, true, false, true], fewer: true, seconds: ['+25 s'],
+      ended: ['+83 min'], aside: ['+83 min'], running: ['+83 min', '+3 h'], idle: ['+81 min'], plain: true, shown: true, narrowed: true, clock: true,
     }, 'Captions are whole or gone, a running wait stays a wait with its length, and labels never cover each other');
     const tall = await cdp.eval(`(async () => {
       const t = document.getElementById('test-timeline');
