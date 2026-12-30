@@ -149,6 +149,9 @@ TEMPLATE.innerHTML = `
       position: absolute;
       inset-block-start: var(--space-0-5);
       inset-inline-start: calc(var(--at) * 100%);
+      box-sizing: border-box;
+      width: max-content;
+      padding-inline: var(--space-1);
       transform: translateX(-50%);
       white-space: nowrap;
     }
@@ -184,6 +187,14 @@ const list = (host, name) => {
   }
 };
 
+/** The real length of a pause, in one rounded unit. */
+const length = (seconds) => {
+  const minutes = Math.round(seconds / 60);
+  if (seconds < 60) return `+${Math.round(seconds)} s`;
+  if (minutes < 120) return `+${minutes} min`;
+  return minutes < 2880 ? `+${Math.round(minutes / 60)} h` : `+${Math.round(minutes / 1440)} days`;
+};
+
 const make = (tag, className = '') => Object.assign(document.createElement(tag), { className });
 
 /**
@@ -200,6 +211,8 @@ export class UiTimeline extends HTMLElement {
   #parts = [];
   #total = 1;
   #focus = null;
+  #width = 0;
+  #resized = new ResizeObserver(([{ contentRect: { width } }]) => { if (width !== this.#width) { this.#width = width; this.#later(); } }); // which labels fit depends on the width
 
   constructor() {
     super();
@@ -221,9 +234,18 @@ export class UiTimeline extends HTMLElement {
 
   connectedCallback() {
     this.#draw();
+    this.#resized.observe(this.#lanes);
+  }
+
+  disconnectedCallback() {
+    this.#resized.disconnect();
   }
 
   attributeChangedCallback() {
+    this.#later();
+  }
+
+  #later() {
     if (this.#queued || !this.isConnected) return;
     this.#queued = true;
     queueMicrotask(() => { this.#queued = false; this.#draw(); });
@@ -266,11 +288,13 @@ export class UiTimeline extends HTMLElement {
     const parts = [];
     for (const { start, end: until, state } of this.#items) {
       const end = state === 'waiting' ? Math.min(until, start + WAIT) : until;
+      const quiet = end < until ? start : end; // the pause after a wait that was cut short began with the wait
       const last = parts.at(-1);
-      if (last && start - last.b <= gap) last.b = Math.max(last.b, end);
-      else parts.push({ a: start, b: end });
+      if (!last || start - last.b > gap) parts.push({ a: start, b: end, quiet });
+      else if (end > last.b) Object.assign(last, { b: end, quiet });
     }
     if (now !== null && parts.length && now - parts.at(-1).b <= gap) parts.at(-1).b = Math.max(parts.at(-1).b, now);
+    else if (now !== null && this.#items.some((i) => i.live && i.state === 'waiting') && now > parts.at(-1).b) parts.push({ a: now, b: now, quiet: now }); // a wait that goes on reaches up to now
     let x = 0;
     for (const p of parts) { p.x = x; x += p.b - p.a + REST; }
     this.#parts = parts;
@@ -425,11 +449,10 @@ export class UiTimeline extends HTMLElement {
     for (const [key, { tip }] of this.#bars) if (!used.has(key)) { tip.remove(); this.#bars.delete(key); }
 
     const axis = this.#lane('axis', 'axis');
-    const ticks = this.#ticks(axis.lastChild);
     wanted.push(axis);
-    this.#rests(wanted.filter((lane) => lane !== axis), ticks);
     for (const lane of [...this.#lanes.children]) if (!wanted.includes(lane)) lane.remove();
     wanted.forEach((lane, n) => { if (this.#lanes.children[n] !== lane) this.#lanes.insertBefore(lane, this.#lanes.children[n] ?? null); });
+    this.#rests(wanted.filter((lane) => lane !== axis), this.#ticks(axis.lastChild)); // the labels are measured, so their lane has its place first
 
     const still = this.#items.find((i) => String(i.id) === this.#focus) ?? this.#items.find((i) => String(i.id) === this.getAttribute('value')) ?? this.#items.at(-1);
     this.#rove(String(still.id));
@@ -469,23 +492,30 @@ export class UiTimeline extends HTMLElement {
       }
     }
     const clock = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', ...(unit < 60 ? { second: '2-digit' } : {}) });
-    // A shortened pause says how long it was, where there is room for it.
-    const pauses = [];
-    this.#parts.slice(1).forEach((p, i) => {
-      const at = (p.x - REST / 2) / this.#total;
-      if (at > 0.02 && at < 0.98 && at - (pauses.at(-1)?.at ?? -1) > 0.06) pauses.push({ at, took: p.a - this.#parts[i].b });
-    });
-    const shown = ticks.filter((t) => this.#where(t) > 0.02 && this.#where(t) < 0.98 && pauses.every((p) => Math.abs(p.at - this.#where(t)) > 0.045));
-    track.replaceChildren(...shown.map((t) => {
-      const tick = this.#text('tick', clock.format(t * 1000), 'muted');
-      this.#put(tick, t);
-      return tick;
-    }), ...pauses.map(({ at, took }) => {
-      const minutes = Math.round(took / 60);
-      const pause = this.#text('tick pause', minutes < 120 ? `+${minutes} min` : minutes < 2880 ? `+${Math.round(minutes / 60)} h` : `+${Math.round(minutes / 1440)} days`, 'muted');
-      pause.style.setProperty('--at', at.toFixed(5));
-      return pause;
-    }));
+    const label = (className, text, at) => {
+      const element = this.#text(className, text, 'muted');
+      element.style.setProperty('--at', at.toFixed(5));
+      return { element, at };
+    };
+    // A shortened pause says how long it was, where there is room for it; the newest goes first, then the clock.
+    const pauses = this.#parts.slice(1).map((p, i) => label('tick pause', length(p.a - this.#parts[i].quiet), (p.x - REST / 2) / this.#total)).reverse();
+    const clocks = ticks.map((t) => ({ t, ...label('tick', clock.format(t * 1000), this.#where(t)) })).filter(({ at }) => at > 0.02 && at < 0.98);
+    track.replaceChildren(...[...clocks, ...pauses].map(({ element }) => element));
+    const room = track.clientWidth;
+    const sizes = new Map([...pauses, ...clocks].map(({ element }) => [element, element.offsetWidth]));
+    const taken = [];
+    const fits = ({ element, at }) => {
+      if (!room) return true; // out of sight: drawn again when it gets a size
+      const half = sizes.get(element) / 2;
+      const middle = Math.min(Math.max(at * room, half), room - half);
+      const free = taken.every(([from, to]) => middle + half <= from || middle - half >= to);
+      if (!free) { element.remove(); return false; }
+      taken.push([middle - half, middle + half]);
+      element.style.setProperty('--at', (middle / room).toFixed(5));
+      return true;
+    };
+    pauses.forEach(fits);
+    const shown = clocks.filter(fits).map(({ t }) => t);
     return shown;
   }
 }

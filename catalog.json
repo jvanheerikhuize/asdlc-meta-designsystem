@@ -6796,7 +6796,7 @@
       "tier": "atoms",
       "module": "src/atoms/ui-timeline-bar.js",
       "className": "UiTimelineBar",
-      "description": "Timeline bar Atom: one stretch of time that can be chosen, finished, running, failed or waiting, with a short caption that shows only when it fits.",
+      "description": "Timeline bar Atom: one stretch of time that can be chosen, finished, running, failed or waiting, with a short caption that shows only when it fits in width and height.",
       "composes": [],
       "attributes": {
         "label": {
@@ -6859,7 +6859,7 @@
       "parts": [
         "bar"
       ],
-      "accessibility": "A native button named by its label and state; the chosen one is pressed. A failed bar shows a cross, so colour is never the only signal.",
+      "accessibility": "A native button named by its label and state; the chosen one is pressed. A failed bar shows a cross and a waiting bar is hatched, so colour is never the only signal.",
       "example": "<ui-timeline-bar label=\"Build\" state=\"failed\" tone=\"3\"></ui-timeline-bar>"
     },
     {
@@ -8177,7 +8177,7 @@
       "tier": "organisms",
       "module": "src/organisms/ui-timeline.js",
       "className": "UiTimeline",
-      "description": "Timeline Organism: who did what when, in one lane per track on a shared time axis that also grows while work goes on. Work of one track that overlaps is stacked in its lane, and so are overlapping sections. An item can have a caption and a colour of its own, a wait is hatched, and a shortened pause says how long it was. A page can set --timeline-row-height, --timeline-head-width and --timeline-min-width.",
+      "description": "Timeline Organism: who did what when, in one lane per track on a shared time axis that also grows while work goes on. Work of one track that overlaps is stacked in its lane, and so are overlapping sections. An item can have a caption and a colour of its own, a wait is hatched, and a shortened pause or a wait that still goes on says how long it is. A page can set --timeline-row-height, --timeline-head-width and --timeline-min-width.",
       "composes": [
         "ui-empty-state",
         "ui-scroll",
