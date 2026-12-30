@@ -993,7 +993,62 @@ async function main() {
       ${settle}
       return out;
     })()`);
-    assert.deepEqual(told, { tones: ['5', '3'], fits: true, cut: false, name: 'Waits, waiting', short: true, pause: ['+81 min'] }, 'Bars carry a caption that fits, a colour of their own and a wait, and a pause says how long it was');
+    assert.deepEqual(told, { tones: ['5', '3'], fits: true, cut: false, name: 'Waits, waiting', short: true, pause: ['+83 min'] }, 'Bars carry a caption that fits, a colour of their own and a wait, and a pause says how long it was');
+    const details = await cdp.eval(`(async () => {
+      const t = document.getElementById('test-timeline');
+      const old = { items: t.getAttribute('items'), width: t.style.width };
+      const bar = (id) => t.shadowRoot.querySelector('ui-timeline-bar[data-item="' + id + '"]');
+      const word = (id) => { const b = bar(id).shadowRoot, w = b.querySelector('.word').getBoundingClientRect(), c = b.querySelector('.caption').getBoundingClientRect(), box = b.querySelector('button').getBoundingClientRect();
+        return !w.height || w.top >= c.bottom - 1 ? 'hidden' : w.top >= box.top - 1 && w.bottom <= box.bottom + 1 && w.right <= box.right + 1 ? 'whole' : 'cut'; };
+      const sign = (id) => { const c = bar(id).shadowRoot.querySelector('.caption'), r = document.createRange(); r.setStart(c.firstChild, 0); r.setEnd(c.firstChild, 1); const s = r.getBoundingClientRect(), b = bar(id).getBoundingClientRect(); return s.width > 0 && s.left >= b.left - 1 && s.right <= b.right + 1 && s.top < b.bottom; };
+      const pauses = () => [...t.shadowRoot.querySelectorAll('.pause')].map((x) => x.textContent);
+      const overlap = () => { const all = [...t.shadowRoot.querySelectorAll('.tick')].map((x) => x.getBoundingClientRect()).sort((a, b) => a.left - b.left); return all.some((r, i) => i && r.left < all[i - 1].right - 0.5); };
+      const out = {};
+      t.setAttribute('max-gap', '300');
+      t.setAttribute('now', '1000');
+      t.setAttribute('items', JSON.stringify([{ id: 1, track: 'a', start: 0, end: 600, label: 'Tests', caption: 'Test', state: 'failed' }, { id: 2, track: 'a', start: 620, end: 670, label: 'Tests', caption: 'Re-test' }, { id: 3, track: 'a', start: 680, end: 700, label: 'Tests', caption: 'Test', state: 'failed' }]));
+      ${settle}
+      out.wide = [word(1), sign(1), word(2), word(3), sign(3)];
+      t.setAttribute('compact', '');
+      t.style.height = '90px';
+      ${settle}
+      out.low = [word(1), sign(1)];
+      t.removeAttribute('compact');
+      t.style.height = '';
+      const wait = [{ id: 1, track: 'a', start: 0, end: 600, label: 'Builds' }, { id: 2, track: 'b', start: 640, label: 'Waits', caption: 'You', state: 'waiting' }];
+      t.setAttribute('items', JSON.stringify(wait));
+      t.setAttribute('now', '1000');
+      ${settle}
+      out.early = [bar(2).getAttribute('state'), pauses()];
+      t.setAttribute('now', '5640');
+      ${settle}
+      const line = t.shadowRoot.querySelector('.now').getBoundingClientRect();
+      out.late = [bar(2).getAttribute('state'), pauses(), Math.abs(bar(2).getBoundingClientRect().right - line.left) < 6, bar(2).getBoundingClientRect().width < bar(1).getBoundingClientRect().width / 2];
+      t.setAttribute('items', JSON.stringify([...wait, { id: 3, track: 'a', start: 5600, label: 'Builds on' }]));
+      ${settle}
+      out.beside = [bar(2).getAttribute('state'), bar(3).getAttribute('state'), pauses()];
+      const busy = Array.from({ length: 14 }, (_, i) => ({ id: i, track: 'a', start: i * 5000, end: i * 5000 + 200 + i * 40, label: 'Works' }));
+      t.setAttribute('items', JSON.stringify(busy));
+      t.setAttribute('now', String(13 * 5000 + 800));
+      out.overlap = [];
+      for (const width of ['800px', '600px', '340px']) { t.style.width = width; ${settle} ${settle} out.overlap.push(overlap(), pauses().length > 0); }
+      out.fewer = pauses().length < 13;
+      t.setAttribute('max-gap', '20');
+      t.setAttribute('items', JSON.stringify([{ id: 1, track: 'a', start: 0, end: 60, label: 'One' }, { id: 2, track: 'a', start: 85, end: 145, label: 'Two' }]));
+      t.setAttribute('now', '145');
+      ${settle}
+      out.seconds = pauses();
+      t.removeAttribute('max-gap');
+      t.style.width = old.width;
+      t.setAttribute('items', old.items);
+      t.setAttribute('now', '3000');
+      ${settle}
+      return out;
+    })()`);
+    assert.deepEqual(details, {
+      wide: ['whole', true, 'hidden', 'hidden', true], low: ['hidden', true], early: ['waiting', []], late: ['waiting', ['+83 min'], true, true], beside: ['waiting', 'live', ['+83 min']],
+      overlap: [false, true, false, true, false, true], fewer: true, seconds: ['+25 s'],
+    }, 'Captions are whole or gone, a running wait stays a wait with its length, and labels never cover each other');
     const tall = await cdp.eval(`(async () => {
       const t = document.getElementById('test-timeline');
       const lane = () => Math.round(t.shadowRoot.querySelector('[data-lane="tb"]').getBoundingClientRect().height);

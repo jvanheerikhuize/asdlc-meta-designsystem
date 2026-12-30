@@ -27,6 +27,7 @@ TEMPLATE.innerHTML = `
       position: relative;
       display: block;
       box-sizing: border-box;
+      container-type: size;
       width: 100%;
       height: 100%;
       margin: 0;
@@ -90,6 +91,18 @@ TEMPLATE.innerHTML = `
       content: "";
       display: inline-block;
       width: var(--space-1);
+    }
+
+    .word {
+      display: inline-block;
+      white-space: nowrap;
+    }
+
+    /* Lower than one line the caption would be cut through; the cross of a failed bar stays. */
+    @container (height < 1lh) {
+      .word {
+        display: none;
+      }
     }
 
     :host([state="failed"]) .caption {
@@ -169,12 +182,14 @@ export class UiTimelineBar extends HTMLElement {
     const label = this.getAttribute('label') || '';
     const state = this.getAttribute('state') || 'done';
     const section = this.getAttribute('variant') === 'section';
-    const caption = section ? '' : (this.getAttribute('caption') || '').replace(/\s+/g, '\u00a0'); // stays or goes as a whole
+    const caption = section ? '' : (this.getAttribute('caption') || '').trim();
     const cross = !section && state === 'failed' ? '✕' : '';
     const text = section ? label : [cross, caption].filter(Boolean).join(' ');
     if (this.#button.textContent !== text) {
       if (caption) {
-        this.#button.replaceChildren(Object.assign(document.createElement('span'), { className: 'caption', textContent: text }));
+        const line = Object.assign(document.createElement('span'), { className: 'caption' });
+        line.append(cross && `${cross} `, Object.assign(document.createElement('span'), { className: 'word', textContent: caption }));
+        this.#button.replaceChildren(line);
       } else this.#button.textContent = text;
     }
     this.#button.setAttribute('aria-label', section || state === 'done' ? label : `${label}, ${state === 'live' ? 'running' : state}`);
