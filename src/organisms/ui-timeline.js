@@ -212,6 +212,7 @@ export class UiTimeline extends HTMLElement {
   #total = 1;
   #focus = null;
   #width = 0;
+  #axis = null;
   #resized = new ResizeObserver(([{ contentRect: { width } }]) => { if (width !== this.#width) { this.#width = width; this.#later(); } }); // which labels fit depends on the width
 
   constructor() {
@@ -234,11 +235,11 @@ export class UiTimeline extends HTMLElement {
 
   connectedCallback() {
     this.#draw();
-    this.#resized.observe(this.#lanes);
   }
 
   disconnectedCallback() {
     this.#resized.disconnect();
+    this.#axis = null;
   }
 
   attributeChangedCallback() {
@@ -286,15 +287,27 @@ export class UiTimeline extends HTMLElement {
   #measure(now) {
     const gap = Number(this.getAttribute('max-gap')) || Infinity;
     const parts = [];
+    const waits = []; // those that were cut short
     for (const { start, end: until, state } of this.#items) {
       const end = state === 'waiting' ? Math.min(until, start + WAIT) : until;
-      const quiet = end < until ? start : end; // the pause after a wait that was cut short began with the wait
+      if (end < until) waits.push({ start, until });
       const last = parts.at(-1);
-      if (!last || start - last.b > gap) parts.push({ a: start, b: end, quiet });
-      else if (end > last.b) Object.assign(last, { b: end, quiet });
+      if (!last || start - last.b > gap) parts.push({ a: start, b: end });
+      else last.b = Math.max(last.b, end);
+    }
+    // A long wait reaches up to its end, or up to now while it goes on, also when nothing comes after it.
+    const reach = Math.max(-Infinity, ...waits.map((w) => w.until));
+    if (parts.length && reach > parts.at(-1).b) {
+      if (reach - parts.at(-1).b <= gap) parts.at(-1).b = reach;
+      else parts.push({ a: reach, b: reach });
     }
     if (now !== null && parts.length && now - parts.at(-1).b <= gap) parts.at(-1).b = Math.max(parts.at(-1).b, now);
-    else if (now !== null && this.#items.some((i) => i.live && i.state === 'waiting') && now > parts.at(-1).b) parts.push({ a: now, b: now, quiet: now }); // a wait that goes on reaches up to now
+    // A pause in which somebody was waited for lasts as long as that wait, whatever else was done when it began.
+    parts.forEach((p, i) => {
+      if (!i) return;
+      const { b } = parts[i - 1], over = waits.filter((w) => w.start <= b && w.until >= p.a - gap);
+      p.pause = Math.max(over.length ? 0 : p.a - b, ...over.map((w) => Math.min(w.until, p.a) - w.start));
+    });
     let x = 0;
     for (const p of parts) { p.x = x; x += p.b - p.a + REST; }
     this.#parts = parts;
@@ -498,9 +511,10 @@ export class UiTimeline extends HTMLElement {
       return { element, at };
     };
     // A shortened pause says how long it was, where there is room for it; the newest goes first, then the clock.
-    const pauses = this.#parts.slice(1).map((p, i) => label('tick pause', length(p.a - this.#parts[i].quiet), (p.x - REST / 2) / this.#total)).reverse();
+    const pauses = this.#parts.slice(1).map((p) => label('tick pause', length(p.pause), (p.x - REST / 2) / this.#total));
     const clocks = ticks.map((t) => ({ t, ...label('tick', clock.format(t * 1000), this.#where(t)) })).filter(({ at }) => at > 0.02 && at < 0.98);
     track.replaceChildren(...[...clocks, ...pauses].map(({ element }) => element));
+    if (this.#axis !== track) { this.#resized.disconnect(); this.#resized.observe(this.#axis = track); }
     const room = track.clientWidth;
     const sizes = new Map([...pauses, ...clocks].map(({ element }) => [element, element.offsetWidth]));
     const taken = [];
@@ -514,7 +528,7 @@ export class UiTimeline extends HTMLElement {
       element.style.setProperty('--at', (middle / room).toFixed(5));
       return true;
     };
-    pauses.forEach(fits);
+    [...pauses].reverse().forEach(fits);
     const shown = clocks.filter(fits).map(({ t }) => t);
     return shown;
   }
