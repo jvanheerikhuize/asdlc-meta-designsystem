@@ -22,12 +22,20 @@ The design system MUST offer a Timeline Organism with one lane per track on a sh
 - Then each has a row of its own, so every name can be read, and all rows are equally high, also of a section that overlaps nothing
 
 - Given an item with a caption
-- When its bar is wide enough for it
-- Then the caption stands in the bar, and in a narrower bar it is left out as a whole
+- When its bar is wide and high enough for it
+- Then the caption stands in the bar, and in a narrower or lower bar it is left out as a whole, also a caption with a hyphen
+
+- Given a failed item with a caption
+- When its bar is too narrow or too low for the caption
+- Then the caption is left out and the sign of the failure stays
 
 - Given an item that waits for somebody
 - When the Timeline is shown
-- Then its bar is hatched, is named as waiting, and a long wait stretches the axis no more than a pause does
+- Then its bar is hatched, is named as waiting, and a long wait stretches the axis no more than a pause does, with the length of the whole wait under it
+
+- Given a wait that still goes on
+- When it lasts longer than the longest pause allowed
+- Then it stays a wait and not running work, reaches up to now, and the axis says how long it has lasted
 
 - Given a bar whose track had a colour
 - When the bar comes to stand on a track without one
@@ -47,7 +55,7 @@ The design system MUST offer a Timeline Organism with one lane per track on a sh
 
 - Given a pause longer than the longest pause allowed
 - When the Timeline is shown
-- Then the pause takes a short fixed stretch of the axis, with its real length under it where there is room
+- Then the pause takes a short fixed stretch of the axis, with its real length under it where there is room, and no two labels of the axis cover each other at any width
 
 - Given running work on a Timeline that is wider than its space
 - When it is shown and time passes
