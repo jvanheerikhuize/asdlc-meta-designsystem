@@ -6,7 +6,7 @@ because: [FCT-0010, FCT-0016]
 ---
 
 ## Statement
-The design system MUST offer a Timeline Organism with one lane per track on a shared time axis, built from a Timeline Bar Atom. It MUST show finished, running and failed work apart without relying on colour alone, stack work of one track that overlaps in time, show named sections above the lanes when given and stack those that overlap, shorten long pauses when asked, and keep focus and choice while new work arrives. It MUST fit in a low space without losing a lane, and let the page ask for taller lanes where there is room.
+The design system MUST offer a Timeline Organism with one lane per track on a shared time axis, built from a Timeline Bar Atom. It MUST show finished, running, failed and waiting time apart without relying on colour alone, let an item carry a short caption and a colour of its own, stack work of one track that overlaps in time, show named sections above the lanes when given and stack those that overlap, shorten long pauses when asked, and keep focus and choice while new work arrives. It MUST fit in a low space without losing a lane, and let the page ask for taller lanes where there is room.
 
 ## Acceptance
 - Given work with a start and an end on two tracks
@@ -19,7 +19,15 @@ The design system MUST offer a Timeline Organism with one lane per track on a sh
 
 - Given sections that overlap in time
 - When the Timeline is shown
-- Then each has a row of its own, so every name can be read
+- Then each has a row of its own, so every name can be read, and all rows are equally high, also of a section that overlaps nothing
+
+- Given an item with a caption
+- When its bar is wide enough for it
+- Then the caption stands in the bar, and in a narrower bar it is left out as a whole
+
+- Given an item that waits for somebody
+- When the Timeline is shown
+- Then its bar is hatched, is named as waiting, and a long wait stretches the axis no more than a pause does
 
 - Given a bar whose track had a colour
 - When the bar comes to stand on a track without one
@@ -39,7 +47,7 @@ The design system MUST offer a Timeline Organism with one lane per track on a sh
 
 - Given a pause longer than the longest pause allowed
 - When the Timeline is shown
-- Then the pause takes a short fixed stretch of the axis
+- Then the pause takes a short fixed stretch of the axis, with its real length under it where there is room
 
 - Given running work on a Timeline that is wider than its space
 - When it is shown and time passes

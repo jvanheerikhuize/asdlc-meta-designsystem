@@ -136,6 +136,15 @@ TEMPLATE.innerHTML = `
       background: var(--color-card);
     }
 
+    .grid {
+      position: absolute;
+      inset-block: 0;
+      inset-inline-start: calc(var(--at) * 100%);
+      border-inline-start: var(--border-width) solid var(--color-border);
+      opacity: var(--opacity-muted);
+      pointer-events: none;
+    }
+
     .tick {
       position: absolute;
       inset-block-start: var(--space-0-5);
@@ -163,6 +172,7 @@ TEMPLATE.innerHTML = `
 `;
 
 const REST = 45; // seconds that a shortened pause still takes on the axis
+const WAIT = 120; // seconds of waiting that stretch the axis: a long wait is a pause as well
 const UNITS = [10, 30, 60, 120, 300, 600, 900, 1800, 3600, 7200, 14400, 43200, 86400];
 
 const list = (host, name) => {
@@ -254,7 +264,8 @@ export class UiTimeline extends HTMLElement {
   #measure(now) {
     const gap = Number(this.getAttribute('max-gap')) || Infinity;
     const parts = [];
-    for (const { start, end } of this.#items) {
+    for (const { start, end: until, state } of this.#items) {
+      const end = state === 'waiting' ? Math.min(until, start + WAIT) : until;
       const last = parts.at(-1);
       if (last && start - last.b <= gap) last.b = Math.max(last.b, end);
       else parts.push({ a: start, b: end });
@@ -299,7 +310,9 @@ export class UiTimeline extends HTMLElement {
   }
 
   #rows(lane, places) {
-    lane.style.setProperty('--rows', Math.max(1, ...[...places.values()].map(([, of]) => of)));
+    const rows = Math.max(1, ...[...places.values()].map(([, of]) => of));
+    lane.style.setProperty('--rows', rows);
+    return rows;
   }
 
   #lane(key, className) {
@@ -322,7 +335,7 @@ export class UiTimeline extends HTMLElement {
     return element;
   }
 
-  #bar(key, track, { label, text, tone, state = 'done', section }) {
+  #bar(key, track, { label, caption, text, tone, state = 'done', section }) {
     let entry = this.#bars.get(key);
     if (!entry) {
       entry = { tip: document.createElement('ui-tooltip'), bar: document.createElement('ui-timeline-bar') };
@@ -335,6 +348,8 @@ export class UiTimeline extends HTMLElement {
     entry.tip.className = state;
     put(entry.bar, 'label', label);
     put(entry.bar, 'state', state);
+    if (caption) put(entry.bar, 'caption', caption);
+    else entry.bar.removeAttribute('caption');
     if (tone) put(entry.bar, 'tone', String(tone));
     else entry.bar.removeAttribute('tone');
     if (entry.tip.parentNode !== track) track.append(entry.tip);
@@ -366,12 +381,12 @@ export class UiTimeline extends HTMLElement {
       const lane = this.#lane('sections', 'section');
       lane.firstChild.replaceChildren(this.#text('label', this.getAttribute('sections-label') || 'Sections', 'muted'));
       const places = this.#stack(sections);
-      this.#rows(lane, places);
+      const rows = this.#rows(lane, places); // every section is one row high, also one that overlaps nothing
       for (const s of sections) {
         const { tip, bar } = this.#bar(`s${s.id}`, lane.lastChild, { label: s.label, text: s.text, section: String(s.id) });
         bar.toggleAttribute('selected', String(s.id) === this.getAttribute('section'));
         this.#put(tip, s.start, s.end);
-        this.#row(tip, places.get(s.id));
+        this.#row(tip, [places.get(s.id)[0], rows]);
         used.add(`s${s.id}`);
       }
       wanted.push(lane);
@@ -398,7 +413,7 @@ export class UiTimeline extends HTMLElement {
       this.#rows(lane, places);
       for (const item of items) {
         const key = `i${item.id}`;
-        const { tip, bar } = this.#bar(key, lane.lastChild, { label: item.label, text: item.text, tone: track.tone, state: item.live ? 'live' : item.state });
+        const { tip, bar } = this.#bar(key, lane.lastChild, { label: item.label, caption: item.caption, text: item.text, tone: item.tone ?? track.tone, state: item.live && item.state !== 'waiting' ? 'live' : item.state });
         bar.toggleAttribute('selected', String(item.id) === this.getAttribute('value'));
         this.#put(tip, item.start, item.end);
         this.#row(tip, places.get(item.id));
@@ -410,9 +425,9 @@ export class UiTimeline extends HTMLElement {
     for (const [key, { tip }] of this.#bars) if (!used.has(key)) { tip.remove(); this.#bars.delete(key); }
 
     const axis = this.#lane('axis', 'axis');
-    this.#ticks(axis.lastChild);
+    const ticks = this.#ticks(axis.lastChild);
     wanted.push(axis);
-    this.#rests(wanted.filter((lane) => lane !== axis));
+    this.#rests(wanted.filter((lane) => lane !== axis), ticks);
     for (const lane of [...this.#lanes.children]) if (!wanted.includes(lane)) lane.remove();
     wanted.forEach((lane, n) => { if (this.#lanes.children[n] !== lane) this.#lanes.insertBefore(lane, this.#lanes.children[n] ?? null); });
 
@@ -420,17 +435,22 @@ export class UiTimeline extends HTMLElement {
     this.#rove(String(still.id));
   }
 
-  #rests(lanes) {
+  #rests(lanes, ticks) {
     const last = this.#parts.at(-1);
     const now = this.hasAttribute('now') ? Math.min(Number(this.getAttribute('now')), last.b) : null;
     for (const lane of lanes) {
       const track = lane.lastChild;
-      for (const old of track.querySelectorAll('.rest, .now')) old.remove();
+      for (const old of track.querySelectorAll('.rest, .now, .grid')) old.remove();
       for (const p of this.#parts.slice(1)) {
         const rest = make('span', 'rest');
         rest.style.setProperty('--at', (p.x - REST) / this.#total);
         rest.style.setProperty('--span', REST / this.#total);
         track.prepend(rest);
+      }
+      for (const t of ticks) {
+        const grid = make('span', 'grid');
+        this.#put(grid, t);
+        track.prepend(grid);
       }
       if (now !== null) {
         const line = make('span', 'now');
@@ -449,11 +469,24 @@ export class UiTimeline extends HTMLElement {
       }
     }
     const clock = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', ...(unit < 60 ? { second: '2-digit' } : {}) });
-    track.replaceChildren(...ticks.filter((t) => this.#where(t) > 0.02 && this.#where(t) < 0.98).map((t) => {
+    // A shortened pause says how long it was, where there is room for it.
+    const pauses = [];
+    this.#parts.slice(1).forEach((p, i) => {
+      const at = (p.x - REST / 2) / this.#total;
+      if (at > 0.02 && at < 0.98 && at - (pauses.at(-1)?.at ?? -1) > 0.06) pauses.push({ at, took: p.a - this.#parts[i].b });
+    });
+    const shown = ticks.filter((t) => this.#where(t) > 0.02 && this.#where(t) < 0.98 && pauses.every((p) => Math.abs(p.at - this.#where(t)) > 0.045));
+    track.replaceChildren(...shown.map((t) => {
       const tick = this.#text('tick', clock.format(t * 1000), 'muted');
       this.#put(tick, t);
       return tick;
+    }), ...pauses.map(({ at, took }) => {
+      const minutes = Math.round(took / 60);
+      const pause = this.#text('tick pause', minutes < 120 ? `+${minutes} min` : minutes < 2880 ? `+${Math.round(minutes / 60)} h` : `+${Math.round(minutes / 1440)} days`, 'muted');
+      pause.style.setProperty('--at', at.toFixed(5));
+      return pause;
     }));
+    return shown;
   }
 }
 

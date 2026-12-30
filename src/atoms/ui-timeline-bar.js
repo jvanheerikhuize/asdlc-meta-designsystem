@@ -69,6 +69,37 @@ TEMPLATE.innerHTML = `
       animation: sweep var(--duration-pulse) var(--ease-linear) infinite;
     }
 
+    /* Hatched and hollow: nobody works in this stretch, somebody is waited for. */
+    :host([state="waiting"]) button {
+      border: var(--border-width) dashed var(--_tone);
+      background: repeating-linear-gradient(135deg, transparent 0 var(--space-1), var(--color-card-active) var(--space-1) var(--space-2));
+      color: var(--color-fg);
+    }
+
+    /* A caption that does not fit wraps to a second line, which is out of sight: a word is whole or not there. */
+    .caption {
+      display: block;
+      height: 1lh;
+      overflow: hidden;
+      white-space: normal;
+      padding-inline-end: var(--space-1);
+      text-align: center;
+    }
+
+    .caption::before {
+      content: "";
+      display: inline-block;
+      width: var(--space-1);
+    }
+
+    :host([state="failed"]) .caption {
+      padding: 0;
+    }
+
+    :host([state="failed"]) .caption::before {
+      content: none;
+    }
+
     :host([variant="section"]) button {
       padding: 0 var(--space-2);
       border-inline-start: var(--border-width-strong) solid var(--color-border-strong);
@@ -109,9 +140,10 @@ TEMPLATE.innerHTML = `
 
 /**
  * Timeline bar Atom: one stretch of time that can be chosen. A failed bar also carries a cross, not only a colour.
+ * A caption is a word or two inside the bar, shown only when it fits.
  */
 export class UiTimelineBar extends HTMLElement {
-  static observedAttributes = ['label', 'state', 'variant', 'selected'];
+  static observedAttributes = ['label', 'caption', 'state', 'variant', 'selected'];
 
   #button;
 
@@ -137,8 +169,14 @@ export class UiTimelineBar extends HTMLElement {
     const label = this.getAttribute('label') || '';
     const state = this.getAttribute('state') || 'done';
     const section = this.getAttribute('variant') === 'section';
-    const text = section ? label : state === 'failed' ? '✕' : '';
-    if (this.#button.textContent !== text) this.#button.textContent = text;
+    const caption = section ? '' : (this.getAttribute('caption') || '').replace(/\s+/g, '\u00a0'); // stays or goes as a whole
+    const cross = !section && state === 'failed' ? '✕' : '';
+    const text = section ? label : [cross, caption].filter(Boolean).join(' ');
+    if (this.#button.textContent !== text) {
+      if (caption) {
+        this.#button.replaceChildren(Object.assign(document.createElement('span'), { className: 'caption', textContent: text }));
+      } else this.#button.textContent = text;
+    }
     this.#button.setAttribute('aria-label', section || state === 'done' ? label : `${label}, ${state === 'live' ? 'running' : state}`);
     this.#button.setAttribute('aria-pressed', String(this.hasAttribute('selected')));
   }
