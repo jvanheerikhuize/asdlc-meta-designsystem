@@ -162,7 +162,7 @@ One foundational HTML element each, with local state only.
 | `<ui-text>` | — | `variant` (`lead`\|`body`\|`strong`\|`small`\|`label`\|`caption`\|`overline`\|`stat`\|`small-strong`\|`mono`), `tone` (`default`\|`secondary`\|`muted`\|`accent`\|`info`\|`success`\|`warning`\|`danger`\|`inverse`), `inline`, `truncate`, `lines`, `align` (`start`\|`center`\|`end`) | default | — | `text` |
 | `<ui-textarea>` | — | `value`, `placeholder`, `rows`, `disabled`, `readonly`, `required`, `invalid`, `name`, `aria-label` | — | `ui-input`, `ui-change` | `textarea` |
 | `<ui-time>` | — | `datetime`, `format` (`date`\|`time`\|`datetime`\|`relative`), `locale` | — | — | `time` |
-| `<ui-timeline-bar>` | — | `label`, `state` (`done`\|`live`\|`failed`), `tone` (`neutral`\|`1`\|`2`\|`3`\|`4`\|`5`\|`6`\|`7`\|`8`\|`9`\|`10`), `variant` (`bar`\|`section`), `selected` | — | `ui-press` | `bar` |
+| `<ui-timeline-bar>` | — | `label`, `caption`, `state` (`done`\|`live`\|`failed`\|`waiting`), `tone` (`neutral`\|`1`\|`2`\|`3`\|`4`\|`5`\|`6`\|`7`\|`8`\|`9`\|`10`), `variant` (`bar`\|`section`), `selected` | — | `ui-press` | `bar` |
 | `<ui-tooltip>` | — | `text`, `placement` (`top`\|`bottom`\|`left`\|`right`), `open` | default | — | `tooltip` |
 | `<ui-trend>` | — | `value`, `format` (`decimal`\|`percent`), `digits`, `locale`, `invert` | — | — | `trend`, `value` |
 | `<ui-video>` | — | `src`, `poster`, `captions`, `captions-lang`, `loop`, `muted`, `aria-label` | — | — | `video` |

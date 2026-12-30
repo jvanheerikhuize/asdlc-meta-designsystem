@@ -959,7 +959,7 @@ async function main() {
       const look = () => {
         const [x, y, z] = ['x', 'y', 'z'].map((id) => t.shadowRoot.querySelector('ui-timeline-bar[data-section="' + id + '"]').getBoundingClientRect());
         const lane = t.shadowRoot.querySelector('[data-lane="sections"]').getBoundingClientRect();
-        return { apart: z.bottom <= y.top, full: x.height > y.height * 1.5, inside: z.top >= lane.top && y.bottom <= lane.bottom, seen: Math.min(y.height, z.height) >= 14 };
+        return { apart: z.bottom <= y.top, even: Math.abs(x.height - y.height) < 1, inside: z.top >= lane.top && y.bottom <= lane.bottom, seen: Math.min(y.height, z.height) >= 14 };
       };
       ${settle}
       const wide = look();
@@ -972,8 +972,28 @@ async function main() {
       ${settle}
       return { toned, neutral, wide, low };
     })()`);
-    const rowed = { apart: true, full: true, inside: true, seen: true };
-    assert.deepEqual(reuse, { toned: '3', neutral: true, wide: rowed, low: rowed }, 'A bar drops the colour of its old track, and overlapping sections are stacked');
+    const rowed = { apart: true, even: true, inside: true, seen: true };
+    assert.deepEqual(reuse, { toned: '3', neutral: true, wide: rowed, low: rowed }, 'A bar drops the colour of its old track, and overlapping sections are stacked, all one row high');
+    const told = await cdp.eval(`(async () => {
+      const t = document.getElementById('test-timeline');
+      const old = t.getAttribute('items');
+      t.setAttribute('max-gap', '300');
+      t.setAttribute('items', JSON.stringify([{ id: 1, track: 'a', start: 0, end: 600, label: 'Builds', caption: 'Build', tone: 5 }, { id: 2, track: 'a', start: 620, end: 630, label: 'Tests', caption: 'Test the whole thing' },
+        { id: 3, track: 'b', start: 640, end: 5640, label: 'Waits', caption: 'You', state: 'waiting' }, { id: 4, track: 'a', start: 5640, end: 5900, label: 'Merges' }]));
+      t.setAttribute('now', '5900');
+      ${settle}
+      const bar = (id) => t.shadowRoot.querySelector('ui-timeline-bar[data-item="' + id + '"]');
+      const seen = (id) => { const b = bar(id).shadowRoot.querySelector('button').getBoundingClientRect(), c = bar(id).shadowRoot.querySelector('.caption'); const r = document.createRange(); r.selectNodeContents(c); return r.getBoundingClientRect().top < b.bottom - 4 && r.getBoundingClientRect().top < c.getBoundingClientRect().bottom - 1; };
+      const wide = (id) => bar(id).getBoundingClientRect().width;
+      const out = { tones: [bar(1).getAttribute('tone'), bar(4).getAttribute('tone')], fits: seen(1), cut: seen(2), name: bar(3).shadowRoot.querySelector('button').getAttribute('aria-label'), short: wide(3) < wide(1) / 2 && wide(3) > 4,
+        pause: [...t.shadowRoot.querySelectorAll('.pause')].map((x) => x.textContent) };
+      t.removeAttribute('max-gap');
+      t.setAttribute('items', old);
+      t.setAttribute('now', '3000');
+      ${settle}
+      return out;
+    })()`);
+    assert.deepEqual(told, { tones: ['5', '3'], fits: true, cut: false, name: 'Waits, waiting', short: true, pause: ['+81 min'] }, 'Bars carry a caption that fits, a colour of their own and a wait, and a pause says how long it was');
     const tall = await cdp.eval(`(async () => {
       const t = document.getElementById('test-timeline');
       const lane = () => Math.round(t.shadowRoot.querySelector('[data-lane="tb"]').getBoundingClientRect().height);

@@ -6796,10 +6796,14 @@
       "tier": "atoms",
       "module": "src/atoms/ui-timeline-bar.js",
       "className": "UiTimelineBar",
-      "description": "Timeline bar Atom: one stretch of time that can be chosen, finished, running or failed.",
+      "description": "Timeline bar Atom: one stretch of time that can be chosen, finished, running, failed or waiting, with a short caption that shows only when it fits.",
       "composes": [],
       "attributes": {
         "label": {
+          "type": "string",
+          "default": ""
+        },
+        "caption": {
           "type": "string",
           "default": ""
         },
@@ -6808,7 +6812,8 @@
           "values": [
             "done",
             "live",
-            "failed"
+            "failed",
+            "waiting"
           ],
           "default": "done"
         },
@@ -8172,7 +8177,7 @@
       "tier": "organisms",
       "module": "src/organisms/ui-timeline.js",
       "className": "UiTimeline",
-      "description": "Timeline Organism: who did what when, in one lane per track on a shared time axis that also grows while work goes on. Work of one track that overlaps is stacked in its lane, and so are overlapping sections. A page can set --timeline-row-height, --timeline-head-width and --timeline-min-width.",
+      "description": "Timeline Organism: who did what when, in one lane per track on a shared time axis that also grows while work goes on. Work of one track that overlaps is stacked in its lane, and so are overlapping sections. An item can have a caption and a colour of its own, a wait is hatched, and a shortened pause says how long it was. A page can set --timeline-row-height, --timeline-head-width and --timeline-min-width.",
       "composes": [
         "ui-empty-state",
         "ui-scroll",
@@ -8193,7 +8198,7 @@
         "items": {
           "type": "json",
           "default": "[]",
-          "description": "[{id, track, start, end?, label, text?, state?}] with times in seconds since 1970; without an end it is running."
+          "description": "[{id, track, start, end?, label, caption?, text?, tone?, state?}] with times in seconds since 1970; without an end it is running. The state waiting is time in which somebody is waited for."
         },
         "sections": {
           "type": "json",
