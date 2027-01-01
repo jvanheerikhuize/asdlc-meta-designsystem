@@ -25,6 +25,10 @@ Molecules (such as Form Field, Search Bar, and Media/Poster Card) MUST compose m
 - When the form is submitted or reset
 - Then the Form Field takes part like a Text Input
 
+- Given a Tabs Molecule whose tab has keyboard focus
+- When the user activates that tab, or the page changes the tabs while keeping it
+- Then the focus stays on that tab and the arrow keys keep working
+
 - Given a Theme Toggle Molecule
 - When the user activates it
 - Then it switches between dark and light and emits one semantic event with the new theme

@@ -132,6 +132,17 @@ export class UiTabs extends HTMLElement {
     this.selectTab(nextId, true);
   }
 
+  #createTab(id) {
+    const btn = document.createElement('ui-button');
+    btn.setAttribute('role', 'tab');
+    btn.setAttribute('part', 'tab');
+    btn.setAttribute('size', 'sm');
+    btn.id = `tab-${id}`;
+    btn.dataset.tabId = id;
+    btn.addEventListener('ui-press', () => this.selectTab(id, false));
+    return btn;
+  }
+
   #render() {
     if (!this.#tablist) return;
     this.#parsedTabs = this.#parseTabs();
@@ -141,22 +152,31 @@ export class UiTabs extends HTMLElement {
       ? this.getAttribute('value')
       : (this.#parsedTabs[0]?.id ?? '');
 
-    this.#tablist.innerHTML = '';
-    for (const tab of this.#parsedTabs) {
+    // Buttons are kept by id: rebuilding them would drop keyboard focus.
+    const focused = this.shadowRoot.activeElement;
+    const stale = new Map(
+      Array.from(this.#tablist.children, (btn) => [btn.dataset.tabId, btn]),
+    );
+    const buttons = this.#parsedTabs.map((tab) => {
+      const btn = stale.get(tab.id) ?? this.#createTab(tab.id);
+      stale.delete(tab.id);
       const selected = tab.id === activeId;
-      const btn = document.createElement('ui-button');
-      btn.setAttribute('role', 'tab');
-      btn.setAttribute('part', 'tab');
       btn.setAttribute('variant', selected ? 'surface' : 'ghost');
-      btn.setAttribute('size', 'sm');
-      btn.id = `tab-${tab.id}`;
-      btn.dataset.tabId = tab.id;
       btn.setAttribute('aria-selected', selected ? 'true' : 'false');
       btn.tabIndex = selected ? 0 : -1;
-      btn.textContent = tab.label;
-      btn.addEventListener('ui-press', () => this.selectTab(tab.id, false));
-      this.#tablist.appendChild(btn);
+      if (btn.textContent !== tab.label) btn.textContent = tab.label;
+      return btn;
+    });
+    // Duplicate ids leave buttons the map does not hold, so compare the elements.
+    for (const btn of Array.from(this.#tablist.children)) {
+      if (!buttons.includes(btn)) btn.remove();
     }
+    buttons.forEach((btn, i) => {
+      const current = this.#tablist.children[i] ?? null;
+      if (current !== btn) this.#tablist.insertBefore(btn, current);
+    });
+    // A reorder can move the focused button, which blurs it.
+    if (focused?.isConnected && this.shadowRoot.activeElement !== focused) focused.focus();
 
     if (activeId) {
       this.#panel.setAttribute('aria-labelledby', `tab-${activeId}`);
