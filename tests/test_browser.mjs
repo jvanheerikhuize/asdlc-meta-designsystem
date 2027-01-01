@@ -652,6 +652,42 @@ async function main() {
     assert.equal(primitivesCheck.drawerReopened, true);
     assert.equal(primitivesCheck.toastDismissed, true);
 
+    // 5c. A tab keeps keyboard focus when activated and when the tabs change (REQ-0004)
+    const tabFocus = await cdp.eval(`(() => {
+      const tabs = document.createElement('ui-tabs');
+      tabs.setAttribute('tabs', '["a","b","c"]');
+      document.body.append(tabs);
+      const root = tabs.shadowRoot;
+      const tab = (id) => root.querySelector('ui-button[data-tab-id="' + id + '"]');
+      const focused = () => root.activeElement?.dataset.tabId ?? null;
+      const order = () => [...root.querySelectorAll('[role="tab"]')].map((b) => b.textContent).join();
+      let changes = 0;
+      tabs.addEventListener('ui-change', () => { changes += 1; });
+      const b = tab('b');
+      b.focus();
+      b.shadowRoot.querySelector('button').click();
+      const activated = root.activeElement === b;
+      b.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+      const arrow = [focused(), tabs.value];
+      const c = tab('c');
+      tabs.setAttribute('aria-label', 'Renamed');
+      tabs.value = 'a';
+      tabs.setAttribute('tabs', '[{"id":"c","label":"C"},"a","d"]');
+      const changed = [root.activeElement === c, order(), c.getAttribute('aria-selected'), tab('a').tabIndex];
+      changes = 0;
+      tab('a').shadowRoot.querySelector('button').click();
+      tab('d').shadowRoot.querySelector('button').click();
+      const reported = changes;
+      tabs.setAttribute('tabs', '["a","a"]');
+      tabs.setAttribute('tabs', '["a"]');
+      const deduped = order();
+      tabs.remove();
+      return { activated, arrow, changed, reported, deduped };
+    })()`);
+    assert.deepEqual(tabFocus, {
+      activated: true, arrow: ['c', 'c'], changed: [true, 'C,a,d', 'false', 0], reported: 1, deduped: 'a',
+    });
+
     // 5. Verify Inspect Contract opens ui-modal, closes on Close button, and restores focus (REQ-0005)
     await cdp.send('Page.bringToFront');
     const modalOpened = await cdp.eval(`(() => {
